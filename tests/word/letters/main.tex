@@ -1,0 +1,15 @@
+\documentclass{article}
+\usepackage[ruled,vlined]{algorithm2e}
+\usepackage{graphicx,tcolorbox,tabularx,booktabs,multirow,pdflscape,mhchem,longtable,array,cleveref,pgfplots,pifont}
+\newcommand{\cmark}{\ding{51}}
+\newcolumntype{Y}{>{\centering\arraybackslash}X}
+\begin{document}
+No title and no abstract here. Odd \rlap{ab} and \ding{110} and \ce{SO4^2-}. \ce{H2SO4} is an acid. \Cref{t1,t2,t3} and \cref{alg}.
+\begin{algorithm}\caption{Two}\label{alg}\KwIn{x}\For{i in x}{do \tcp{note}}\end{algorithm}
+\begin{tcolorbox}[title=Key point]Boxed text stays.\end{tcolorbox}
+\begin{landscape}\begin{table}\caption{First}\label{t1}\begin{tabularx}{\linewidth}{lYY}\toprule\multirow{2}{*}{Name} & \multicolumn{2}{c}{Both}\\\cmidrule{2-3} & u & v\\\midrule p & \cmark & --\\\bottomrule\end{tabularx}\end{table}\end{landscape}
+\begin{table}\caption{Second}\label{t2}\begin{tabular}{lp{3cm}}\toprule a & One. \newline Two.\\ b & \begin{itemize}\item in cell\end{itemize}\\\bottomrule\end{tabular}\end{table}
+\begin{table}\caption{Third}\label{t3}\includegraphics[width=5cm]{example-image-a}\end{table}
+\begin{longtable}{p{2cm}r}\caption{Many rows\label{t4}}\\\toprule K & N\\\midrule\endhead 1 & 2\\ 3 & 4\\\bottomrule\end{longtable}
+\begin{figure}\centering\input{data.pgf}\caption{From pgf.}\end{figure}
+\end{document}

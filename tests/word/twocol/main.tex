@@ -1,0 +1,31 @@
+\documentclass[twocolumn]{article}
+\usepackage[authoryear,round]{natbib}
+\usepackage{graphicx,amsmath,bm,xspace,tikz,url,import,subfig}
+\graphicspath{{figs/}{other/}}
+\newcommand{\ours}{\textsc{Ours}\xspace}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\norm}[1]{\left\lVert #1 \right\rVert}
+\let\oldphi\phi
+\renewcommand{\phi}{\varphi}
+\tikzset{mine/.style={draw=red,thick}}
+\renewcommand{\thetable}{S\arabic{table}}
+\title{Two columns}
+\author{Ann One$^{1}$, Bob Two$^{1,2}$\\ $^1$Oslo \\ $^2$Bergen}
+\begin{document}
+\twocolumn[\maketitle]
+\citet{a1} and \citep{b2,c3}; \citealp{c3}; \citeauthor{a1} (\citeyear{a1}); \citep[e.g.,][]{a1}.
+\ours is $\bm{x}\in\R^{d}$ with $\norm{x}_2$, $\hat{y}$, $\phi$, $10^{-3}$, $\mathcal{L}(\theta)$ and $p = 3 \times 10^{-8}$.
+\begin{figure*}\subfloat[First]{\includegraphics[width=.4\textwidth]{shot}\label{f:a}}\quad\subfloat[Second]{\tikz\node[mine]{B};}\caption{Subfloats.}\label{f:s}\end{figure*}
+\begin{table*}\centering\caption{Two head rows}\label{t:h}\small
+\begin{tabular}{l*{2}{c}@{\hspace{1em}}c}\hline\hline
+ & \multicolumn{2}{c}{A} & B\\ Set & x & y & z\\\hline
+\multicolumn{4}{l}{\textit{Group one}}\\ a & 1 & 2 & 3\\[2pt] b & $\bm{4}$ & 5$^{*}$ & \\\hline\hline\end{tabular}
+
+$^{*}$ Significant.\end{table*}
+See Table~\ref{t:h}, Fig.~\ref{f:s} and \ref{f:a}. \import{sub/}{inner}
+\begin{align}\begin{split}a&=b+c\\&=d\end{split}\label{e1}\\ x&=1\notag\\ y&=2\label{e2}\end{align}
+With \eqref{e1} and \eqref{e2}. \begin{equation}\tag{*}z=1\end{equation}
+\begin{description}\item[Key] value \item[Other] thing\end{description}
+Footnote\footnotemark{} here.\footnotetext{Late note.} H$_2$O, CO\textsubscript{2}, 5'-UTR, \textit{BRCA1}, ``a'' \& \_ \# \{ \} \~{} \textbackslash.
+\bibliographystyle{plainnat}\bibliography{refs}
+\end{document}

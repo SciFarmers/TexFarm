@@ -1,0 +1,30 @@
+\documentclass[11pt]{article}
+\usepackage[margin=2.4cm]{geometry}
+\usepackage{amsmath,graphicx,booktabs,float}
+\usepackage[hidelinks]{hyperref}
+
+% This project is yours. Change anything and build it again.
+% If you delete a file, "Open the guide" on the start screen brings it back.
+\newcommand{\cmdkey}{Cmd}
+
+\title{How to use TexFarm}
+\author{The SciFarmers team}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+This guide is a \LaTeX{} project, and TexFarm has just made this PDF from it.
+Section~\ref{sec:try} is a small paper to play with, and Section~\ref{sec:classics} looks up famous papers.
+The sections after it show each part of the app.
+The red numbers in each picture belong to the list below it.
+\end{abstract}
+
+\input{sections/try}
+\input{sections/classics}
+\input{sections/guide}
+
+\bibliographystyle{plain}
+\bibliography{refs}
+\end{document}

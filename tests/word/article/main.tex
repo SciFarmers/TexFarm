@@ -1,0 +1,68 @@
+\documentclass{article}
+\usepackage{graphicx,amsmath,amssymb,booktabs,multirow,longtable,tabularx,subcaption,tikz,algorithm,algpseudocode,natbib,threeparttable,xcolor,listings,array}
+\usepackage[hidelinks]{hyperref}
+\usepackage[capitalise]{cleveref}
+\graphicspath{{img/deep/}}
+\input{parts/macros}
+\title{Hard cases\thanks{Funded.}}
+\author{Ann One \and Bob Two}
+\begin{document}
+\maketitle
+\begin{abstract}First part.
+
+Second part with $p<0.05$.\end{abstract}
+\tableofcontents
+\section{Text}\label{sec:text}
+A sentence % a comment
+% a comment line
+goes on here, see \url{https://e.org/a%20b}. Ada wrote it \citet{a1}. Others too \citep[see][p.~3]{a1,b2,c3}. Bad \cite{nokey}.
+Value \Num{} and \pair{x}{y} and \opt{q} and \opt[w]{q}. See \cref{fig:flow,fig:shot}, \autoref{tab:one}, \cref{eq:one}, \eqref{eq:two}, page~\pageref{sec:text}, \ref{nolabel}.
+\begin{equation}\label{eq:one}
+E = \argmaxx_x \left( \frac{a}{b} \right)
+\end{equation}
+\begin{align}
+a &= b \label{eq:two}\\
+\begin{pmatrix}1 & 2\\3 & 4\end{pmatrix} &= c \nonumber
+\end{align}
+\begin{theorem}All is well.\end{theorem}
+\subsection{Deep}
+\subsubsection{Deeper} Words\footnote{A note.} after. \textcolor{red}{Red words}. A drawing in the line \tikz\draw (0,0) circle (3pt); ends.
+
+\begin{figure}[t]\centering\input{parts/flow}\caption{Flow, not from a file.}\label{fig:flow}\end{figure}
+\begin{figure}\includegraphics[width=.5\textwidth]{shot}\caption[s]{A \textbf{shot}.}\label{fig:shot}\end{figure}
+\begin{figure}\includegraphics[width=4cm]{shot}\caption{No label here.}\end{figure}
+\begin{figure}\centering
+\begin{subfigure}{.45\textwidth}\includegraphics[width=\linewidth]{shot}\caption{Left}\label{fig:l}\end{subfigure}\hfill
+\begin{subfigure}{.45\textwidth}\includegraphics[width=\linewidth,trim=0 100 0 0,clip]{shot}\caption{Right}\end{subfigure}
+\caption{Two panels.}\label{fig:two}\end{figure}
+\begin{figure}\begin{minipage}{.48\textwidth}\includegraphics[width=\linewidth]{shot}\caption{Mini A.}\end{minipage}\begin{minipage}{.48\textwidth}\includegraphics[width=\linewidth]{shot}\caption{Mini B.}\end{minipage}\end{figure}
+\begin{figure}\includegraphics[width=3cm]{shot}\end{figure}
+\begin{algorithm}\caption{Sort}\begin{algorithmic}[1]\State $x \gets 1$ \If{$x>0$} \State go \EndIf\end{algorithmic}\end{algorithm}
+
+\begin{table}\caption{One.}\label{tab:one}\resizebox{\textwidth}{!}{\begin{tabular}{@{}l>{\raggedright}p{2cm}r@{}}\toprule
+ & \multicolumn{2}{c}{Group} \\ \cmidrule(lr){2-3}
+Name & A & B \\ \midrule
+\multirow{2}{*}{x} & 1\% & \Num \\
+ & \textbf{2} & $-3$ \\ \bottomrule\end{tabular}}
+\footnotesize Note: numbers are made up.\end{table}
+\begin{table}\begin{threeparttable}\caption{Notes.}\begin{tabular}{lc}a\tnote{a} & b\\\hline c & d\end{tabular}\begin{tablenotes}\item[a] A table note.\end{tablenotes}\end{threeparttable}\end{table}
+\begin{table}\caption{Nested.}\begin{tabular}{ll}a & \begin{tabular}{l}in\\ner\end{tabular}\\ c & d\end{tabular}\end{table}
+\begin{table}\begin{tabularx}{\textwidth}{lX}\hline q & A long text here\\\hline\end{tabularx}\end{table}
+\begin{longtable}{lr}\caption{Long.}\label{tab:long}\\ \toprule H & V\\ \midrule\endfirsthead H & V again\\ \midrule\endhead \bottomrule\endfoot r1 & 1\\ r2 & 2\\ \end{longtable}
+A plain table: \begin{tabular}{cc}u & v\end{tabular}
+
+\begin{lstlisting}
+code % stays
+\end{lstlisting}
+\begin{verbatim}
+raw \cite{a1} $x$
+\end{verbatim}
+\begin{itemize}\item one \item two\end{itemize}
+Unknown \mystery{kept?} command.
+\begin{figure}\includegraphics{gone}\caption{File is gone.}\end{figure}
+\appendix
+\section{Extra}
+Last words, \nameref{sec:text}.
+\bibliographystyle{unsrtnat}
+\bibliography{refs}
+\end{document}

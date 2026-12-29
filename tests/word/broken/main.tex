@@ -1,0 +1,18 @@
+\documentclass{article}
+\usepackage{graphicx,tikz}
+\title{Broken on purpose}
+\begin{document}
+\maketitle
+Good start. \undefinedthing Still here.
+\begin{figure}\begin{tikzpicture}\draw (0,0) -- \nope (1,1);\end{tikzpicture}\caption{Bad drawing.}\end{figure}
+\begin{figure}\begin{tikzpicture}\draw (0,0) circle (1);\end{tikzpicture}\caption{Good drawing.}\end{figure}
+\begin{table}\begin{tabular}{ll}a & b & c & d\\ e\end{tabular}\caption{Too many cells.}\end{table}
+Bad math $\frac{1}{2}}$ here.
+
+A paragraph after the bad one with 5\% kept.
+
+\begin{figure}\includegraphics[width=3cm]{img/none.pdf}\caption{No file.}\end{figure}
+Unclosed {group of text.
+
+Last paragraph is kept.
+\end{document}

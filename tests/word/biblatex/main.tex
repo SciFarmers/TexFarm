@@ -1,0 +1,22 @@
+\documentclass[11pt]{article}
+\usepackage[style=numeric,backend=bibtex]{biblatex}
+\addbibresource{refs.bib}
+\usepackage{graphicx,amsmath,hyperref,wrapfig,enumitem,siunitx}
+\newif\ifdraft\draftfalse
+\title{With biblatex}\author{Ann One\\Oslo \and Bob Two\\Bergen \and Cy Three}
+\date{}
+\begin{document}\maketitle
+\ifdraft SECRET DRAFT \else Final \fi text \parencite[p.~4]{a1}, \textcite{b2}, \autocite{c3}.
+\begin{wrapfigure}{r}{.4\textwidth}\includegraphics[width=.38\textwidth]{img/shot.png}\caption{Wrapped.}\end{wrapfigure}
+Size \SI{5}{\milli\metre} and \num{1000}.
+\begin{enumerate}[label=(\alph*)]\item one\begin{itemize}\item inner\end{itemize}\item two\end{enumerate}
+\begin{equation*}
+f(x)=\begin{cases}1 & x>0\\0 & \text{else}\end{cases}
+\end{equation*}
+\[ \sum_{i=1}^{n} x_i \]
+$$ y = 2 $$
+\begin{figure}[htbp]\centering\includegraphics[angle=90,width=3cm]{{img/a b}.png}\caption{Turned, with a space in its name.}\end{figure}
+\begin{quote}Quoted.\end{quote}
+\section*{Acknowledgements}Thanks.
+\printbibliography
+\end{document}

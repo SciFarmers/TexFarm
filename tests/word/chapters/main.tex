@@ -1,0 +1,15 @@
+\documentclass{report}
+\usepackage{graphicx,amsmath,amsthm}
+\newtheorem{lemma}{Lemma}
+\includeonly{ch/one,ch/two}
+\title{Thesis}\author{Ann}
+\begin{document}
+\maketitle\tableofcontents\listoffigures
+\include{ch/one}
+\include{ch/two}
+
+\appendix
+\chapter{More}\section{Data}\label{s:d}
+See \ref{s:d}, \ref{f:x} and \eqref{e:q}.
+\begin{thebibliography}{9}\bibitem{k1} A. Author, \emph{Title}, 2020.\bibitem[Bo(2021)]{k2} B. Other.\end{thebibliography}
+\end{document}

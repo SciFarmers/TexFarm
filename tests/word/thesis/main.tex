@@ -1,0 +1,66 @@
+\documentclass[a4paper,11pt]{farmthesis}
+\usepackage{graphicx,booktabs,amsmath,xcolor,listings}
+\usepackage{natbib}
+\let\cite\citep
+\setcitestyle{authoryear,round}
+\bibliographystyle{agsm}
+\usepackage[hidelinks]{hyperref}
+\renewcommand{\harvardurl}[1]{{\footnotesize\url{#1}}}
+\newif\ifdraft
+\drafttrue
+\newcommand{\plan}[1]{\ifdraft\par\noindent\colorbox{gray!12}{\parbox{\dimexpr\linewidth-2\fboxsep}{\small\textsf{Plan.} #1}}\par\medskip\fi}
+\newcommand{\tablenote}[1]{\par\smallskip\begin{minipage}{\linewidth}\footnotesize\textit{Note.} #1\end{minipage}}
+\title{\textbf{Potatoes and Price}}
+\author{Ann One\\[1ex] Supervisor: Bob Two}
+\month{May}
+\newcommand{\institution}{University of Farming\\ Faculty of Soil}
+\makeatletter
+\renewcommand{\maketitle}{%
+\begin{titlepage}
+\topskip0pt
+\vspace*{\fill}
+\begin{center}
+{\LARGE \@title \par}\large\vskip 5em
+by \vskip .75em
+\@author\\ \vskip 2.5em
+\textbf{A Master Thesis}\\ \vskip 2.5em
+\institution \vskip 8em
+\@month{} 2026
+\end{center}
+\end{titlepage}}
+\makeatother
+\begin{document}
+\maketitle
+\chapter*{Declaration}
+\plan{Say who wrote it.}
+\acknowledgements{Thanks to the cows.}
+\nomenclature{\textbf{OLS}}{Ordinary least squares}
+\nomenclature{\textbf{CI}}{Confidence interval}
+\makeNomenclature{}
+\tableofcontents
+\makeTables{}
+\listoffigures
+\chapter{Start}\phantomsection
+\section{Why}\label{s:why}
+Prices moved \cite{dee2020,cole2019}, as \citet{cole2019} say; \citet[p.~2]{ada2021} agree \citep[see][ch.~3]{dee2020}. The year is \citeyearpar{dee2020}, and \citealt{dee2020} is short. Two of one year \cite{eve2018a,eve2018b}. All of \citet*{ada2021}. A gap\quad here.
+\begin{table}[ht]
+\centering\footnotesize
+\caption{Two farms}\label{t:farms}
+\begin{tabular}{lr}\toprule Farm & Yield \\ \midrule Hill & 3.1 \\ Lake & 4.2 \\ \bottomrule\end{tabular}
+\tablenote{The numbers are invented, see \citet{dee2020}.}
+\end{table}
+\begin{equation}\label{e:sum}a = b + c\end{equation}
+\subsection{Deeper}
+\begin{lstlisting}[language=Python]
+def add(a, b):
+    return a + b
+\end{lstlisting}
+\subsubsection{Deepest}
+See Table~\ref{t:farms}, Figure~\ref{f:one}, Section~\ref{s:why} and \eqref{e:sum}.
+\begin{figure}[ht]
+\centering\includegraphics[width=.5\linewidth]{img/a b.png}
+\caption{One field}\label{f:one}
+\tablenote{Seen from the north.}
+\end{figure}
+\bibliography{refs}
+\end{document}

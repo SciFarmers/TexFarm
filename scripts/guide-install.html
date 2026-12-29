@@ -1,0 +1,51 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>First start on macOS</title>
+<!-- A drawing of what macOS shows. scripts/guide.mjs takes the picture. -->
+<style>
+  body { margin: 0; padding: 34px 30px 36px; background: #fff; color: #1d1d1f; font: 15px/1.45 system-ui; display: grid; grid-template-columns: 290px 1fr 300px; gap: 34px; }
+  h2 { margin: 0 0 14px; font-size: 17px; }
+  .box { background: #f4f5f6; border: 1px solid #c8ccd0; border-radius: 16px; padding: 20px; }
+  .sign { width: 46px; height: 46px; border-radius: 12px; background: #fbc818; font: 800 30px/46px system-ui; text-align: center; margin-bottom: 14px; }
+  p { margin: 6px 0 0; } b { font-size: 16px; }
+  .b { display: block; margin-top: 10px; padding: 7px 14px; border-radius: 9px; background: #dfe2e5; text-align: center; }
+  .blue { background: #2f7bf6; color: #fff; margin-top: 20px; }
+  .settings { display: grid; grid-template-columns: 172px 1fr; padding: 0; overflow: hidden; }
+  .side { padding: 16px 10px; background: #e8eaec; } .side div { padding: 6px 10px; border-radius: 7px; }
+  .side .on { background: #2f7bf6; color: #fff; }
+  .main { padding: 16px 18px 20px; background: #fff; } .main > p { color: #6b7075; }
+  .row { margin-top: 12px; padding: 12px 14px; border: 1px solid #d9dcdf; border-radius: 10px; background: #f7f8f8; }
+  .row .b { display: inline-block; } .grey { color: #6b7075; font-size: 13.5px; }
+</style>
+<section>
+  <h2>macOS stops the app</h2>
+  <div class="box">
+    <div class="sign">!</div>
+    <b>“TexFarm” Not Opened</b>
+    <p>Apple could not verify “TexFarm” is free of malware that may harm your Mac or compromise your privacy.</p>
+    <span class="b blue">Move to Trash</span>
+    <span class="b" id="done">Done</span>
+  </div>
+</section>
+<section>
+  <h2>System Settings</h2>
+  <div class="box settings">
+    <div class="side"><div>General</div><div>Appearance</div><div>Desktop &amp; Dock</div><div>Displays</div><div>Notifications</div><div>Sound</div><div class="on" id="privacy">Privacy &amp; Security</div><div>Touch ID</div></div>
+    <div class="main">
+      <b>Privacy &amp; Security</b>
+      <p>Scroll down to “Security”</p>
+      <div class="row"><b>Security</b><p class="grey">Allow applications from<br />App Store &amp; Known Developers</p></div>
+      <div class="row">“TexFarm” was blocked to protect your Mac.<br /><span class="b" id="anyway">Open Anyway</span></div>
+    </div>
+  </div>
+</section>
+<section>
+  <h2>One last question</h2>
+  <div class="box">
+    <div class="sign">!</div>
+    <b>Open “TexFarm”?</b>
+    <p>macOS asks once more, and then for your password or Touch ID.</p>
+    <span class="b" id="last" style="margin-top:20px">Open Anyway</span>
+    <span class="b">Done</span>
+  </div>
+</section>

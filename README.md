@@ -1,0 +1,176 @@
+# TexFarm
+
+A small app for macOS and Windows to edit and view LaTeX papers on your own computer.
+Write on the left, read the PDF on the right, and jump between the two.
+
+The SciFarmers team builds this app for its own papers.
+We share it so that everyone can use it and help to improve it.
+Issues are welcome, but we give no promise of support. Read [CONTRIBUTING.md](CONTRIBUTING.md) before you send code.
+
+![TexFarm with a short paper: files, text and PDF](docs/images/write.png)
+
+**[How to use TexFarm](docs/guide.md)**: a short guide with pictures.
+The app has the same guide as a LaTeX project. Click **Open the guide**, build it, and try everything in it.
+
+## What it does
+
+| Part | What you get |
+|---|---|
+| Flowing text | Hard-wrapped paragraphs fill the pane at any width. The file keeps its line breaks, so git diffs stay small. |
+| Source and Rich | Rich mode draws headings, bold, math, citations, figures, tables and number macros. The source shows at the cursor. Align the text left, center or justified; the file does not change. |
+| PDF | Build with ⌘S. Double-click the PDF to jump to the source, and press ⌘J to go the other way. |
+| Tabs | Text, images, PDFs and `.csv` or `.tsv` tables open next to each other. They are still there next time. |
+| Look up papers | Click a citation to see the paper, and open it by DOI or in Google Scholar. ⌘-click goes to Google Scholar at once. Click a figure or a reference to see the image. |
+| Completion | Citation keys (search by first author or title), labels, macros and file names. |
+| Errors | A list of errors and warnings. Click one to go to its line. |
+| Tectonic check | Finds source that Tectonic cannot build. One click fixes the simple cases and leaves the PDF of pdfLaTeX the same. You can undo it. |
+| Word export | **Export > Word** writes a `.docx` with the text, tables, figures, citations and numbers of the PDF. Drawings and unusual tables go in as images. |
+| AI assistant | A terminal in the project folder for Claude Code, Codex, Gemini CLI, OpenCode or any other command. It can get your selection or the build errors. |
+| Safe files | The app saves by itself. It asks before it overwrites a change from another program. |
+
+The app never writes PDF or build files into your project.
+They go to the cache folder of the app.
+Use **Export > PDF** to get a copy.
+
+## Install
+
+**On a Mac** with Apple silicon and macOS 13.3 or later:
+
+1. Download the `.dmg` from [scifarmers.org](https://scifarmers.org/tools/texfarm/), open it and drag **TexFarm** to Applications.
+2. Open the app. macOS says **“TexFarm” Not Opened**. This is not a bug: we do not have a paid Apple certificate. Click **Done**.
+3. Open **System Settings > Privacy & Security**, scroll down, and click **Open Anyway**. You do this only once.
+
+![The steps in macOS: Done, Privacy & Security, Open Anyway, and Open Anyway once more](docs/images/install.png)
+
+**On Windows** 10 or 11:
+
+1. Download the installer from [scifarmers.org](https://scifarmers.org/tools/texfarm/) and open it. It needs no administrator rights.
+2. Windows says **Windows protected your PC**, for the same reason. Click **More info**, and then **Run anyway**.
+
+You do not need to install anything else.
+On the first start, the app downloads two free programs by itself (about 70 MB):
+
+- [Tectonic](https://tectonic-typesetting.github.io) makes the PDF. It gets the LaTeX packages of your paper when it needs them.
+- [Pandoc](https://pandoc.org) makes the Word file.
+
+You can write while they load. Without a network, the app tries again later.
+**The first build of a paper can take a few minutes**, because Tectonic gets the packages. The app shows which one. The next builds take seconds.
+If you have [TeX Live](https://tug.org/texlive) or [MacTeX](https://tug.org/mactex), the app uses it for the PDF.
+
+**Updates.** The app looks for a new version when it starts, and once a day.
+Click **Update and restart**, and it does the rest. The button beside the version, at the bottom right, looks at once. It never updates without your click.
+
+To build the app yourself, install Node and Rust and run `npm install`.
+Then run `npm run dmg` on a Mac, or `npx tauri build` on Windows.
+
+## Use
+
+Click **Open folder** and pick the folder that holds your `.tex` files.
+Next time, pick it from the recent projects. Click the project name to get back to that list.
+The app finds the main document by itself.
+On Windows, press Ctrl instead of ⌘.
+
+| Keys | Action |
+|---|---|
+| ⌘S or ⌘Enter | Save and compile |
+| ⌘E | Switch between Source and Rich |
+| ⌘J | Show this line in the PDF |
+| ⌘B, ⌘I, ⌘/ | Bold, italic, comment |
+| ⌘-click | Open a citation in Google Scholar, or go to a label or file |
+| ⌘+, ⌘−, ⌘0 | Make the app larger, smaller or normal |
+| ⌘W, ⌃Tab | Close the tab, go to the next tab |
+| ⌘K | Show or hide the AI assistant |
+| ⌘F | Find and replace |
+| ⌥⌘Q | Hard-wrap the paragraph in the file |
+| ⌘\\ | Show or hide the files |
+
+Drag the bars between the panes to resize them.
+Double-click a bar to reset it.
+
+## AI assistant
+
+1. Install the assistant that you like and sign in to it in a terminal.
+2. Press ⌘K, choose it and click **Start**.
+3. Select text and click **Revise selection**, or click **Fix build errors**. Add your request and press Enter.
+
+The editor shows the changes of the assistant as soon as they are on disk.
+Keep your paper in git, so that you can look at each change and take it back.
+The app never sees your API keys, but the assistant sends your text to its own provider.
+Google Scholar gets the title and first author of a paper only when you click it.
+
+## Word export
+
+Click **Export** in the top bar and choose Word.
+
+- Text, tables and equations stay editable. Numbers are those of the PDF.
+- A thesis keeps its title page, abbreviations, contents and lists of figures and tables. Word asks once to update the fields. Click **Yes**, and it adds the page numbers.
+- Citations look as in the PDF, with names or with numbers.
+- Links work as in the PDF. Hold ⌘ and click a citation, a figure number or a line of the contents to go there.
+- What Word cannot hold, such as algorithms and nested tables, becomes an image that LaTeX draws.
+- A problem in one place does not stop the export. The app lists the places that you should look at.
+
+## Moving a paper to Tectonic
+
+Most papers need no change.
+Click **Check** to see what does.
+
+| Problem | What to do |
+|---|---|
+| pdfTeX commands, the `pdftex` option, some `microtype` options, `latin1` | **Fix all** does it |
+| `biblatex` | Add the option `backend=bibtex`, or use `natbib` |
+| `minted` | Use `listings` |
+| EPS figures, PSTricks | Convert the figures to PDF |
+| Lua code | Keep LuaLaTeX from TeX Live or MacTeX |
+
+## Limits
+
+- Line and page breaks can differ a little between Tectonic and pdfLaTeX. Check the final PDF with the engine that your journal uses.
+- The app does not run your `build.sh`. It compiles the `.tex` files as they are.
+- There is no spell-check language setting, track changes or live sharing.
+
+## Acknowledgements
+
+TexFarm stands on the work of others. Thank you to everyone who writes and maintains these projects.
+
+**Inside the app**
+
+| Project | What it does here | Licence |
+|---|---|---|
+| [Tauri](https://tauri.app) | The app window and its link to the system | MIT or Apache-2.0 |
+| [CodeMirror](https://codemirror.net) and [Lezer](https://lezer.codemirror.net) | The text editor | MIT |
+| [PDF.js](https://mozilla.github.io/pdf.js/) by Mozilla | Shows the PDF | Apache-2.0 |
+| [KaTeX](https://katex.org) | Draws math in Rich mode | MIT |
+| [xterm.js](https://xtermjs.org) | The terminal of the AI assistant | MIT |
+| [portable-pty](https://github.com/wezterm/wezterm) from WezTerm | Runs the terminal | MIT |
+| [fflate](https://github.com/101arrowz/fflate) | Reads and writes Word files | MIT |
+
+These bring smaller libraries with them.
+The menu entry **Licences** lists every one, with its licence text and a link to its source.
+
+**Separate programs that the app downloads**
+
+| Program | What it does here | Licence |
+|---|---|---|
+| [Tectonic](https://github.com/tectonic-typesetting/tectonic) | Makes the PDF | MIT, with parts under other open-source licences |
+| [Pandoc](https://github.com/jgm/pandoc) by John MacFarlane | Makes the Word file | GPL-2.0 or later |
+
+They are not part of TexFarm. The app gets the official releases, checks them, and does not change them.
+
+Thank you also to Donald Knuth for TeX, to the LaTeX Project, and to the authors of the packages on [CTAN](https://ctan.org).
+All names belong to their owners. None of these projects has checked or endorsed TexFarm.
+
+## Licence
+
+Copyright 2026 The SciFarmers Group.
+The source is public, but TexFarm is not open source: commercial use is not allowed.
+
+| Who | May use it |
+|---|---|
+| You, for study, research or a hobby | Yes, free |
+| Universities, schools, public research, charities, government | Yes, free |
+| Companies, for their business | Only with our written permission |
+
+You may change it and share it under the same terms.
+Nobody may sell it without our permission.
+The [LICENSE](LICENSE) is the PolyForm Noncommercial License 1.0.0, and its text decides.
+Your papers are yours. The licence says nothing about them.

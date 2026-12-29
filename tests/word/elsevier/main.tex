@@ -1,0 +1,31 @@
+\documentclass[review]{elsarticle}
+\usepackage{graphicx,booktabs,amsmath,pgfplots,rotating,colortbl,makecell,hyperref}
+\pgfplotsset{compat=1.16}
+\newcommand{\method}[1][base]{\textsc{Farm}-#1}
+\def\half{\frac{1}{2}}
+\begin{document}
+\begin{frontmatter}
+\title{A plot-heavy paper with 5\% more \& better}
+\author[a]{Ann One\corref{cor}}
+\author[a,b]{Bob Two}
+\cortext[cor]{Corresponding author}
+\address[a]{Oslo}
+\address[b]{Bergen}
+\begin{abstract}
+We test $\half$ of it.
+\end{abstract}
+\begin{keyword}one \sep two\end{keyword}
+\end{frontmatter}
+\section{Intro}
+Both \method{} and \method[big] work \cite{a1,c3}. Cost: \$5, 10\,\% and $n{=}5$.
+\begin{figure}
+\begin{tikzpicture}\begin{axis}[width=8cm,height=5cm,xlabel={$x$ [m]},ylabel=Loss]\addplot coordinates {(0,1)(1,.5)(2,.3)};\addlegendentry{Ours}\end{axis}\end{tikzpicture}
+\caption{A plot with \protect\cite{b2} in its caption.}\label{f:p}
+\end{figure}
+\begin{sidewaystable}\caption{Coloured \label{t:c}}
+\begin{tabular}{|l|c|c|}\hline\rowcolor{gray!30}\thead{Long\\name} & \cellcolor{red!20}$\alpha_1$ & B\\\hline
+\makecell[l]{two\\lines} & $1.2 \pm 0.1$ & --\\\cline{2-3} x & \multicolumn{2}{c|}{\textit{both}}\\\hline\end{tabular}
+\end{sidewaystable}
+Table~\ref{t:c} and Fig.~\ref{f:p}(a).
+\bibliographystyle{elsarticle-num}\bibliography{refs}
+\end{document}

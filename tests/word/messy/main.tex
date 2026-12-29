@@ -1,0 +1,43 @@
+\documentclass{article}
+\usepackage{graphicx,tikz,amsmath}
+\usetikzlibrary{arrows}
+\makeatletter\def\@foo{x}\makeatother
+\newcommand\brace{\{}
+\newcommand{\loopy}{\textbf{\loopyy}}\newcommand{\loopyy}{end}
+\newcommand{\tabularnote}[1]{\par\footnotesize #1}
+\newenvironment{mybox}[1]{\par\textbf{#1}: }{\par}
+\newcommand{\fig}[2]{\begin{figure}\centering\includegraphics[width=5cm]{#1}\caption{#2}\end{figure}}
+\title{Messy, \emph{very} messy: $\alpha$-test}
+\begin{document}
+\maketitle
+\section{A \texttt{code\_name} in $x^2$ heading}
+\fig{img/shot.png}{Made by a macro.}
+\loopy\ and \brace x\}. ``Quotes'' -- dashes --- done\ldots Caf\'e, na\"ive, \o, \ss, Trần Ánh, ≤.
+\begin{mybox}{Box}Inside a box, 100\% kept.\end{mybox}
+{\bf Old bold} and {\it old italic {\bf both}}. {\color{red} coloured}.
+\begin{center}\begin{tabular}{c|c}
+% a comment row
+1 & 2 % end
+\\ \hline
+3 & \begin{tikzpicture}\draw (0,0) rectangle (1,.3);\end{tikzpicture}
+\end{tabular}\end{center}
+\begin{table}[h]\centering
+\begin{tabular}{lrr}\hline
+& \multicolumn{1}{c}{A\&B} & C \\
+\hline
+long & 1,000 & \\
+& & 3 \\
+\hline
+\end{tabular}
+\tabularnote{Below the table with 5\% noise.}
+\caption{Caption below}\end{table}
+\begin{table}\caption{Two at once}\begin{tabular}{l}left\end{tabular}\quad\begin{tabular}{l}right\end{tabular}\end{table}
+\begin{figure}\fbox{\parbox{4cm}{A boxed text figure}}\caption{Only text.}\end{figure}
+\begin{figure}\begin{tikzpicture}\node{one};\end{tikzpicture}\includegraphics[width=2cm]{img/shot.png}\caption{Mixed.}\end{figure}
+Verb: \verb|a_b % {c| end. Line one\\line two.
+
+\begin{tabbing}a \= b\\ c \> d\end{tabbing}
+\begin{align*}a&=1\\b&=2\end{align*}
+Same paragraph as math.
+\end{document}
+Text after the end must not appear.

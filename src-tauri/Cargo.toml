@@ -1,0 +1,41 @@
+[package]
+name = "texfarm"
+version = "0.8.0"
+edition = "2021"
+license = "PolyForm-Noncommercial-1.0.0"
+rust-version = "1.94"
+resolver = "3"
+
+[lib]
+name = "texfarm_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+flate2 = "1"
+base64 = "0.22"
+portable-pty = "0.9"
+tauri-plugin-updater = { version = "2", default-features = false, features = ["native-tls", "zip"] }
+dunce = "1"
+sha2 = "0.10"
+include_dir = "0.7"
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[dev-dependencies]
+tempfile = "3"
+
+# macOS 27 does not load stripped macro libraries ("mis-aligned LINKEDIT string pool"), so strip nothing.
+[profile.release]
+strip = "none"
+lto = "thin"
+
+[profile.release.build-override]
+strip = "none"
