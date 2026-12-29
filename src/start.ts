@@ -33,7 +33,7 @@ export function ago(ms: number): string {
 export class StartScreen {
   readonly element = h("section", { class: "start", "aria-label": "Start", hidden: true });
 
-  constructor(private o: { pick: () => void; guide: () => void; about: () => void; open: (root: string) => void; current: () => string | null }) {
+  constructor(private o: { pick: () => void; create: () => void; guide: () => void; about: () => void; open: (root: string) => void; current: () => string | null }) {
     window.addEventListener("keydown", (e) => e.key === "Escape" && this.shown && !document.querySelector("dialog[open]") && this.o.current() && this.hide());
   }
   get shown() {
@@ -81,6 +81,7 @@ export class StartScreen {
         { class: "start-box" },
         h("div", { class: "hello" }, h("img", { src: logo, alt: "" }), h("div", {}, h("h1", {}, "TexFarm"), h("p", {}, "LaTeX papers on your own computer."))),
         h("button", { type: "button", class: "primary big", onclick: this.o.pick }, "Open folder", h("kbd", {}, keyNames("⌘O"))),
+        h("button", { type: "button", class: "big", title: "Start with a small paper that builds fast and gives a clean Word file", onclick: this.o.create }, "New paper", h("kbd", {}, keyNames("⌘N"))),
         h("button", { type: "button", class: "big", title: "A small LaTeX project that explains the app. Change it, build it and export it.", onclick: this.o.guide }, "Open the guide"),
         list.length ? h("h2", {}, "Recent projects") : h("p", { class: "hint" }, "Pick the folder that holds your .tex files. TexFarm finds the main document by itself. New here? The guide is a small paper to try everything with."),
         list.length > 0 && h("ul", {}, ...items),

@@ -3,12 +3,14 @@ import { cpSync, existsSync, mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-type Tool = "tectonic" | "pandoc";
+type Tool = "tectonic" | "pandoc" | "biber";
 /** A computer whose programs and network the test controls. The rest of the backend is the real one. */
 class Computer {
-  has: Record<string, boolean> = { latexmk: false, tectonic: false, pandoc: false };
+  has: Record<string, boolean> = { latexmk: false, tectonic: false, pandoc: false, biber: false };
   /** What each download does: take some time and work, or fail with a message. */
-  net: Record<Tool, { ms: number; error?: string }> = { tectonic: { ms: 1200 }, pandoc: { ms: 1200 } };
+  net: Record<Tool, { ms: number; error?: string }> = { tectonic: { ms: 1200 }, pandoc: { ms: 1200 }, biber: { ms: 1200 } };
+  /** The paper cannot be built without Biber. */
+  biberPaper = false;
   asked: string[] = [];
   built = 0;
   constructor(private page: Page, readonly dir: string) {}
@@ -29,7 +31,8 @@ class Computer {
     await page.route("**/__call/compile", async (r) => {
       this.built++;
       expect(this.has.latexmk || this.has.tectonic).toBe(true); // never before there is an engine
-      await r.continue({ postData: JSON.stringify({ ...r.request().postDataJSON(), engine: "pdflatex" }) });
+      const built = await r.fetch({ postData: JSON.stringify({ ...r.request().postDataJSON(), engine: "pdflatex" }) });
+      await r.fulfill({ json: { ...(await built.json()), needs: this.biberPaper && !this.has.biber ? "biber" : null } });
     });
     await page.goto(`/?project=${encodeURIComponent(this.dir)}`);
     await page.locator("body[data-ready]").waitFor();
@@ -119,4 +122,22 @@ test("Export to Word waits for Pandoc and then goes on", async ({ page, mac }) =
   await expect.poll(() => existsSync(dest), { timeout: 12_000 }).toBe(true);
   await expect(page.locator(".toast")).toContainText("Saved");
   expect(mac.asked).toEqual(["pandoc"]); // it joined the download that was running
+});
+test("Biber comes only for a paper that needs it, and the build goes on by itself", async ({ page, mac }) => {
+  mac.has = { latexmk: true, tectonic: true, pandoc: true, biber: false };
+  mac.biberPaper = true;
+  await mac.start();
+  await expect(mac.row("Biber")).toBeVisible();
+  await expect(page.locator("dialog[open]")).toHaveCount(0);
+  await expect(page.getByText(/^Built in/)).toBeVisible({ timeout: 12_000 });
+  expect([mac.asked, mac.built]).toEqual([["biber"], 2]);
+});
+test("without a network the paper still shows, and the panel offers Biber again", async ({ page, mac }) => {
+  mac.has = { latexmk: true, tectonic: true, pandoc: true, biber: false };
+  mac.biberPaper = true;
+  mac.net.biber = { ms: 100, error: "curl: no network" };
+  await mac.start();
+  await expect(mac.row("Biber")).toContainText("The download failed");
+  await expect(pdf(page)).toBeVisible({ timeout: 12_000 });
+  await expect(mac.row("Biber").getByRole("button", { name: "Try again" })).toBeVisible();
 });

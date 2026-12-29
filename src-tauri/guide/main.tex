@@ -21,9 +21,166 @@ The sections after it show each part of the app.
 The red numbers in each picture belong to the list below it.
 \end{abstract}
 
-\input{sections/try}
-\input{sections/classics}
-\input{sections/guide}
+\section{Try it}\label{sec:try}
+
+These steps take about five minutes. All the text is in this one file, \texttt{main.tex}.
+
+\begin{enumerate}
+\item Click \textbf{Visual} at the top. The headings, the math, the figure and the table show as they look. Click one of them to see its source.
+\item Change a word on this page and press \cmdkey{}+S. The PDF follows.
+\item Double-click a sentence in the PDF. The editor jumps to its source.
+\item Click a citation or a reference such as Figure~\ref{fig:yield}. A small card shows what it is.
+\item Look up a famous paper in Section~\ref{sec:classics}, by its DOI and in Google Scholar.
+\item Type \verb|\oops| somewhere and build. Click the error to go to its line, and take the word out again.
+\item Click \textbf{Export}, then \textbf{Word}. Open the file and compare it with the PDF.
+\end{enumerate}
+
+\subsection{A small paper}
+
+We followed 48 fields for four years and weighed every harvest \cite{berg2019,holm2021}.
+The farm, its numbers and these two citations are invented.
+The fields that changed their crop each spring gave more, and the difference grew with time (Figure~\ref{fig:yield}).
+Equation~\ref{eq:gain} gives the mean gain, and Table~\ref{tab:cost} shows what one field needs.
+
+\begin{equation}\label{eq:gain}
+\Delta y = \frac{1}{n} \sum_{i=1}^{n} \left( y_i^{\text{rotated}} - y_i^{\text{same}} \right) = 1.4 \pm 0.3
+\end{equation}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.7\textwidth]{figures/yield.png}
+\caption{Yield of potatoes in kg/m$^2$ with and without rotation.}\label{fig:yield}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{Cost of one field in one season.}\label{tab:cost}
+\smallskip
+\begin{tabular}{lrr}
+\toprule
+Item & Rotated & Same crop \\
+\midrule
+Seed & 120 & 135 \\
+Compost & 80 & 145 \\
+Hours of work & 31 & 28 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Famous papers to look up}\label{sec:classics}
+
+Click a citation below. A card shows the title, the authors, the journal and the year.
+\textbf{DOI} opens the paper at its publisher, and \textbf{Google Scholar} searches for its title and first author.
+These papers are real, so you can try both.
+
+\begin{itemize}
+\item The structure of DNA fits on two pages \cite{watson1953}.
+\item Every message has a size in bits \cite{shannon1948}.
+\item Some questions have no answer that a machine can compute \cite{turing1937}.
+\item The speed of light is the same for every observer \cite{einstein1905}.
+\item Species change by natural selection \cite{darwin1859}. This is a book without a DOI, so the card offers only Google Scholar.
+\end{itemize}
+
+To cite one yourself, type \texttt{\textbackslash{}cite\{} and then a name or a word of a title, such as \texttt{turing} or \texttt{communication}.
+The list shows the papers of \texttt{refs.bib} that fit.
+A click with \cmdkey{} goes to Google Scholar at once.
+
+% --- The parts of the app. scripts/guide.mjs writes them. ---
+\section{Start}
+
+Open the app. The first time, it gets two free programs by itself: Tectonic for the PDF and Pandoc for Word.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.75\textwidth]{figures/start.jpg}
+\caption{Start.}\label{fig:start}
+\end{figure}
+
+\begin{enumerate}
+\item \textbf{Open folder.} Pick the folder that holds your \texttt{.tex} files.
+\item \textbf{New paper.} Start with a small paper that builds fast and gives a clean Word file.
+\item \textbf{Open the guide.} This guide is also a LaTeX project in the app. Change it, build it and export it to try everything.
+\item \textbf{Recent projects.} Next time, one click takes you back.
+\item \textbf{First start only.} The downloads run here (about 70 MB). You can already open a paper.
+\end{enumerate}
+
+\section{Write and build}
+
+\textbf{The first build can take a few minutes.} Tectonic gets the LaTeX packages that your paper uses, and the app shows which one. This needs a network. The next builds take seconds, also without a network.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.75\textwidth]{figures/write.jpg}
+\caption{Write and build.}\label{fig:write}
+\end{figure}
+
+\begin{enumerate}
+\item \textbf{Files} of your project. Text, images, PDFs and tables open in tabs.
+\item \textbf{Source or Visual.} Visual shows headings, figures, tables and math as they look.
+\item \textbf{Format.} Headings, bold, math, citations, search and text alignment.
+\item \textbf{Build PDF}, or press \cmdkey{}+S. The app saves by itself.
+\item \textbf{The PDF.} Double-click a place in it to jump to its source.
+\end{enumerate}
+
+\section{Look up a paper}
+
+Every citation leads to its paper, by DOI or through Google Scholar. The guide in the app has classics to try it with: Watson and Crick, Shannon, Turing, Einstein and Darwin.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.75\textwidth]{figures/cite.jpg}
+\caption{Look up a paper.}\label{fig:cite}
+\end{figure}
+
+\begin{enumerate}
+\item \textbf{Click a citation.} It also works in the PDF, and with figures and references.
+\item \textbf{Google Scholar} searches for the title and the first author. \cmdkey{}-click a citation goes there at once.
+\item \textbf{DOI} opens the paper at its publisher. The button is there when the \texttt{.bib} file has a DOI.
+\item \textbf{Show in .bib} goes to the entry.
+\end{enumerate}
+
+\section{Export}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.75\textwidth]{figures/export.jpg}
+\caption{Export.}\label{fig:export}
+\end{figure}
+
+\begin{enumerate}
+\item \textbf{Export} is in the top bar.
+\item \textbf{PDF or Word.} The Word file has the numbers, tables, figures and references of the PDF. If a part does not fit into Word, the app tells you which one. With a list of contents, Word asks once to update the fields. Click \textbf{Yes}, and it adds the page numbers.
+\end{enumerate}
+
+\section{Find an error}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.75\textwidth]{figures/errors.jpg}
+\caption{Find an error.}\label{fig:errors}
+\end{figure}
+
+\begin{enumerate}
+\item \textbf{The number of errors} in the last build. Click to show or hide the list.
+\item \textbf{One error.} Click it to go to its line.
+\item \textbf{Check} finds source that Tectonic cannot build, and fixes the simple cases.
+\end{enumerate}
+
+\section{AI assistant}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.75\textwidth]{figures/assistant.jpg}
+\caption{AI assistant.}\label{fig:assistant}
+\end{figure}
+
+\begin{enumerate}
+\item \textbf{Show or hide it}, or press \cmdkey{}+K.
+\item \textbf{Choose the program} that you use, such as Claude Code. Install it and sign in to it first.
+\item \textbf{Start} runs it in the folder of your paper.
+\item \textbf{Revise selection} sends it the place of the text that you selected. You see the request before it goes out.
+\end{enumerate}
+% --- End of the parts of the app ---
 
 \bibliographystyle{plain}
 \bibliography{refs}

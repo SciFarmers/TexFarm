@@ -1,0 +1,61 @@
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,graphicx,booktabs}
+\usepackage[round]{natbib}
+\usepackage[colorlinks,allcolors=black]{hyperref}
+
+\title{Title of the paper}
+\author{First Author\thanks{Department, University, City. Email: name@example.org} \and Second Author}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Say in a few sentences what you asked, what you did and what you found.
+\end{abstract}
+
+\section{Introduction}
+Start to write here.
+Cite a paper like \citet{watson1953}, or in brackets \citep{watson1953}.
+
+\section{Methods}
+Equation~\ref{eq:mean} is the mean of $n$ values.
+\begin{equation}
+  \bar{x} = \frac{1}{n} \sum_{i=1}^{n} x_i
+  \label{eq:mean}
+\end{equation}
+
+\section{Results}
+Table~\ref{tab:example} is an example. Change the numbers.
+
+\begin{table}[ht]
+  \centering
+  \caption{An example table.}
+  \label{tab:example}
+  \begin{tabular}{lrr}
+    \toprule
+    Group & First & Second \\
+    \midrule
+    A & 1.0 & 2.0 \\
+    B & 3.0 & 4.0 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+% To add a figure, put the file beside this one and remove the % signs:
+% \begin{figure}[ht]
+%   \centering
+%   \includegraphics[width=0.8\linewidth]{figure.pdf}
+%   \caption{What the figure shows.}
+%   \label{fig:example}
+% \end{figure}
+
+\section{Discussion}
+Say what the results mean.
+
+\bibliographystyle{plainnat}
+\bibliography{refs}
+\end{document}

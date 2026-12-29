@@ -19,6 +19,13 @@ export function braced(text: string, start: number): [string, number] {
   }
   return [text.slice(start + 1), text.length];
 }
+/** One argument as TeX takes it: a group, a command such as \beta, or a single character. Null at the end of a group. */
+export function takeArgument(text: string, from: number): [string | null, number] {
+  const at = from + /^[ \t]*(?:\n[ \t]*(?!\n))?/.exec(text.slice(from, from + 200))![0].length;
+  if (text[at] === "{") return braced(text, at);
+  const token = /^(?:\\(?:[A-Za-z@]+|[^])|[^{}\n&$])/u.exec(text.slice(at, at + 60))?.[0];
+  return token ? [token, at + token.length] : [null, at];
+}
 /** All {..} groups at the start of a text. */
 export function groups(text: string): string[] {
   const out: string[] = [];
@@ -52,7 +59,13 @@ export function replaceCommands(text: string, names: RegExp, fn: (c: Command) =>
     const found: string[] = [];
     while (found.length < args || text[end] === "[") {
       const gap = /^[ \t]*\n?[ \t]*(?=[[{])/.exec(text.slice(end, end + 200))?.[0].length ?? 0;
-      const g = argsAfter(text, end + gap, 1)[0];
+      const start = end + gap;
+      let g: { from: number; to: number; optional: boolean } | undefined = argsAfter(text, start, 1)[0];
+      if (!g && text[start] === "{") {
+        // An argument with several paragraphs, such as \\abstract{..}. A group that never ends takes nothing.
+        const [, to] = braced(text, start);
+        if (text[to - 1] === "}" && to - start < 20_000) g = { from: start, to, optional: false };
+      }
       if (!g) break;
       (g.optional ? options : found).push(text.slice(g.from + 1, g.to - 1));
       end = g.to;

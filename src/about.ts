@@ -17,7 +17,7 @@ export function showAbout(licences: () => void) {
     "dialog",
     { class: "ask about", "aria-label": "About TexFarm", onclose: () => box.remove() },
     h("div", { class: "hello" }, h("img", { src: logo, alt: "" }), h("div", {}, h("h1", {}, "TexFarm"), h("p", {}, `Version ${version}`))),
-    h("p", {}, "A LaTeX editor for papers on your own computer. It is free for noncommercial use, and its source is public."),
+    h("p", {}, "A smart LaTeX editor for papers on your own computer, powered by an AI assistant and quick literature lookup. It is free for noncommercial use, and its source is public."),
     h("p", {}, "We are SciFarmers, an independent group of researchers, engineers, professors and students. We made TexFarm for our own papers, and we share it with everyone."),
     h(
       "dl",

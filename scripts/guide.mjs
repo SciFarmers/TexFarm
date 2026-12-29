@@ -44,16 +44,27 @@ const openResults = async (p) => {
 };
 const rich = async (p) => {
   await openResults(p);
-  await button("Rich")(p).click();
+  await button("Visual")(p).click();
   await p.locator(".cm-content img:not(.cm-widgetBuffer), .cm-content canvas").first().waitFor();
 };
 
 /** Each page has a picture. `marks` are the red frames: the part of the app, and what the guide says about it. */
 const PAGES = [
   {
+    file: "install-windows",
+    title: "Install on Windows",
+    text: "The first time, Windows says **Windows protected your PC**. This is not a bug. Windows shows it for new apps without a paid certificate, and we do not have one.",
+    drawing: "scripts/guide-install-windows.html",
+    marks: [
+      [css("#file"), "Open the installer. It needs no administrator rights."],
+      [css("#more"), "Click **More info**."],
+      [css("#run"), "Click **Run anyway**. If the button is not there, **Smart App Control** is on, and it blocks every app of this kind."],
+    ],
+  },
+  {
     file: "install",
-    title: "Install",
-    text: "**Windows:** open the installer. Windows says **Windows protected your PC**. Click **More info**, and then **Run anyway**.\n\n**Mac:** open the `.dmg` and drag **TexFarm** to Applications. The first time, macOS says **“TexFarm” Not Opened**. This is not a bug. Apple shows it for every app without a paid Apple certificate, and we do not have one. You do this only once:",
+    title: "Install on a Mac",
+    text: "Open the `.dmg` and drag **TexFarm** to Applications. The first time, macOS says **“TexFarm” Not Opened**. This is not a bug. Apple shows it for every app without a paid Apple certificate, and we do not have one. You do this only once:",
     drawing: "scripts/guide-install.html",
     marks: [
       [css("#done"), "Click **Done**. Do not click Move to Trash."],
@@ -69,7 +80,8 @@ const PAGES = [
     start: true,
     marks: [
       [css(".start .primary"), "**Open folder.** Pick the folder that holds your `.tex` files."],
-      [css(".start .big:not(.primary)"), "**Open the guide.** This guide is also a LaTeX project in the app. Change it, build it and export it to try everything."],
+      [(p) => p.locator(".start").getByRole("button", { name: /^New paper/ }), "**New paper.** Start with a small paper that builds fast and gives a clean Word file."],
+      [(p) => p.locator(".start").getByRole("button", { name: "Open the guide" }), "**Open the guide.** This guide is also a LaTeX project in the app. Change it, build it and export it to try everything."],
       [css(".start ul"), "**Recent projects.** Next time, one click takes you back."],
       [css(".setup"), "**First start only.** The downloads run here (about 70 MB). You can already open a paper."],
     ],
@@ -81,7 +93,7 @@ const PAGES = [
     run: rich,
     marks: [
       [css(".tree"), "**Files** of your project. Text, images, PDFs and tables open in tabs."],
-      [css(".switch[aria-label='Editor mode']"), "**Source or Rich.** Rich shows headings, figures, tables and math as they look."],
+      [css(".switch[aria-label='Editor mode']"), "**Source or Visual.** Visual shows headings, figures, tables and math as they look."],
       [css(".tools"), "**Format.** Headings, bold, math, citations, search and text alignment."],
       [button("Build PDF"), "**Build PDF**, or press ⌘S. The app saves by itself."],
       [css(".pdfViewer .page"), "**The PDF.** Double-click a place in it to jump to its source."],
@@ -93,10 +105,9 @@ const PAGES = [
     text: "Every citation leads to its paper, by DOI or through Google Scholar. The guide in the app has classics to try it with: Watson and Crick, Shannon, Turing, Einstein and Darwin.",
     project: TEX,
     run: async (p) => {
-      await p.locator(".tree summary", { hasText: "sections" }).click();
-      await p.locator('.tree [title="sections/classics.tex"]').click();
       await p.locator(".pdfViewer .page canvas").first().waitFor();
-      await button("Rich")(p).click();
+      await button("Visual")(p).click();
+      await p.locator(".outline").getByText("Famous papers to look up").click();
       await p.locator(".cm-content").getByText("Watson & Crick 1953").click();
       await p.locator(".card").waitFor();
     },
@@ -211,8 +222,11 @@ try {
   if (failed.length) throw new Error(failed.map((f) => f.reason.message).join("\n\n"));
   const body = PAGES.map((p) => [`## ${p.title}`, p.text, `![${p.title}](images/${p.file}.png)`, p.marks.map(([, t], i) => `${i + 1}. ${t}`).join("\n")].filter(Boolean).join("\n\n"));
   // Whoever reads it in the app has installed the app already.
-  writeFileSync(`${TEX}/sections/guide.tex`, `% Written by scripts/guide.mjs\n${PAGES.filter((p) => !p.drawing).map(texPage).join("\n")}`);
-  writeFileSync("docs/guide.md", `# How to use TexFarm\n\n<!-- Written by scripts/guide.mjs. Change the text there and run: npm run guide -->\n\nThe red numbers in each picture belong to the list below it.\nThe app has this guide as a LaTeX project. Click **Open the guide** on the first screen, build it, and try everything in it.\n\nThe pictures show a Mac. On Windows, press Ctrl instead of ⌘.\n\n${body.join("\n\n")}\n`);
+  const guide = readFileSync(`${TEX}/main.tex`, "utf8");
+  const parts = /(% --- The parts of the app\.[^\n]*\n)[^]*(% --- End of the parts of the app ---\n)/;
+  if (!parts.test(guide)) throw new Error("The guide has no place for the parts of the app");
+  writeFileSync(`${TEX}/main.tex`, guide.replace(parts, (_, from, to) => `${from}${PAGES.filter((p) => !p.drawing).map(texPage).join("\n").trim()}\n${to}`));
+  writeFileSync("docs/guide.md", `# How to use TexFarm\n\n<!-- Written by scripts/guide.mjs. Change the text there and run: npm run guide -->\n\nThe red numbers in each picture belong to the list below it.\nThe app has this guide as a LaTeX project. Click **Open the guide** on the first screen, build it, and try everything in it.\n\nThe pictures show a Mac. The app looks the same on Windows. There, press Ctrl instead of ⌘.\n\n${body.join("\n\n")}\n`);
 } finally {
   await browser.close();
   await server.close();

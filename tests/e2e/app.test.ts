@@ -133,7 +133,7 @@ test("visual mode draws commands and shows the source at the cursor", async ({ p
   const before = read(dir);
   await compiled(page);
   await openResults(page);
-  await page.getByRole("button", { name: "Rich" }).click();
+  await page.getByRole("button", { name: "Visual" }).click();
   await page.locator(".cm-line", { hasText: "Second point" }).click();
   const p = paragraph(page);
   await expect(p).toContainText("Collins et al. 2020");
@@ -268,7 +268,7 @@ test("a click on a citation shows the paper, and Google Scholar opens from there
   await page.keyboard.press("ArrowRight");
   await expect(card).toHaveCount(0);
 
-  await page.getByRole("button", { name: "Rich" }).click();
+  await page.getByRole("button", { name: "Visual" }).click();
   await page.locator(".cm-line", { hasText: "Second point" }).click();
   await page.locator(".cm-v-chip", { hasText: "Collins et al. 2020" }).click();
   await expect(card).toContainText("Collins, Ryan");
@@ -285,7 +285,7 @@ test("a figure and a reference to it open in a quick view", async ({ page, dir }
   await page.locator("body[data-ready]").waitFor();
   await compiled(page);
   await openResults(page);
-  await page.getByRole("button", { name: "Rich" }).click();
+  await page.getByRole("button", { name: "Visual" }).click();
   const ref = page.locator(".cm-line", { hasText: "See Figure" }).locator(".cm-v-ref");
   await expect(ref).toHaveText("1", { timeout: 12_000 }); // the number comes from the new build
   await ref.click();
@@ -306,14 +306,13 @@ test("the guide is a project that builds and exports to Word", async ({ page }) 
   const home = join(tmpdir(), "texfarm-e2e-home");
   rmSync(home, { recursive: true, force: true });
   await page.getByRole("button", { name: "Open the guide" }).click();
-  await expect(page.locator(".project")).toHaveText(/^TexFarm Guide \d+\.\d+$/);
+  await expect(page.locator(".project")).toHaveText(/^TexFarm Guide \d+\.\d+\.\d+$/);
   await expect(page.locator(".pdfViewer .page canvas").first()).toBeVisible({ timeout: 40_000 });
   await expect(page.locator("header button", { hasText: /error|warning/ })).toHaveCount(0);
   await expect(page.locator(".pdfViewer")).toContainText("How to use TexFarm");
   // A famous paper opens by its DOI and in Google Scholar. A book without a DOI has only the second way.
-  await page.locator(".tree summary", { hasText: "sections" }).click();
-  await page.locator('.tree [title="sections/classics.tex"]').click();
-  await page.getByRole("button", { name: "Rich", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Visual", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await page.locator(".outline").getByText("Famous papers to look up").click();
   await page.evaluate(() => {
     const opened: string[] = ((window as any).opened = []);
     window.open = (url) => (opened.push(String(url)), null);
@@ -334,7 +333,7 @@ test("the guide is a project that builds and exports to Word", async ({ page }) 
   await page.keyboard.press("Escape");
   const dest = join(home, "guide.docx");
   page.on("dialog", (d) => void d.accept(dest));
-  await page.getByRole("button", { name: "Export", exact: true }).click();
+  await page.locator("header").getByRole("button", { name: "Export", exact: true }).click();
   await page.getByRole("button", { name: /^Word/ }).click();
   await expect(page.locator(".toast", { hasText: "Saved" })).toBeVisible({ timeout: 40_000 }); // and no list of lost parts
   expect(existsSync(dest)).toBe(true);
@@ -405,14 +404,14 @@ test("a citation in the PDF shows the paper too", async ({ page, dir }) => {
   await expect(card).toHaveCount(0);
 });
 
-test("Rich mode keeps the text in the middle, with a choice of alignment", async ({ page, dir }) => {
+test("Visual mode keeps the text in the middle, with a choice of alignment", async ({ page, dir }) => {
   const words = "Early potato plants cover more metres of a garden field than late tomatoes or red beans manage in most people. ";
   writeFileSync(join(dir, RESULTS), `${words.repeat(5)}\n\nSecond point.\n`);
   const before = read(dir);
   await openResults(page);
   const buttons = page.getByRole("group", { name: "Text alignment" });
   await expect(buttons).toBeHidden();
-  await page.getByRole("button", { name: "Rich" }).click();
+  await page.getByRole("button", { name: "Visual" }).click();
   await page.locator(".cm-line", { hasText: "Second point" }).click();
   await drag(page, 1300);
   const sides = () =>
@@ -481,7 +480,7 @@ test("tables, data files and PDFs open as views in tabs", async ({ page, dir }) 
   writeFileSync(join(dir, "data.csv"), '# made by a script\ngene,score\n"A, B",1.5\nC,2\n');
   cpSync(join(dir, "main.tex"), join(dir, "copy.tex"));
   await page.getByRole("button", { name: "↻" }).click();
-  await page.getByRole("button", { name: "Rich" }).click();
+  await page.getByRole("button", { name: "Visual" }).click();
   await page.locator('.tree [title="tab.tex"]').click();
   const table = page.locator(".cm-v-table table");
   await expect(table.locator("th")).toHaveText(["Score", "Yield"]);
@@ -520,7 +519,7 @@ test("a short file does not jump when its figure arrives", async ({ page, dir })
   writeFileSync(join(dir, "late.png"), Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGP8z8DAwMDAxMDAwMDAAAANHQEDasKb6QAAAABJRU5ErkJggg==", "base64"));
   await page.addStyleTag({ content: ".cm-v-figure img { height: 1200px; }" });
   await page.getByRole("button", { name: "↻" }).click();
-  await page.getByRole("button", { name: "Rich" }).click();
+  await page.getByRole("button", { name: "Visual" }).click();
   await openResults(page);
   await expect(page.locator(".cm-v-figure img")).toBeVisible();
   await page.waitForTimeout(300);
@@ -532,11 +531,11 @@ test("a figure grows with the pane, to its width in the PDF", async ({ page, dir
   writeFileSync(join(dir, RESULTS), "First line.\n\n\\includegraphics[width=0.8\\textwidth]{yield}\n");
   await page.getByRole("button", { name: "↻" }).click();
   await openResults(page);
-  await page.getByRole("button", { name: "Rich" }).click();
+  await page.getByRole("button", { name: "Visual" }).click();
   const image = page.locator(".cm-v-figure img");
   await expect(image).toBeVisible();
   const share = () => image.evaluate((el) => el.getBoundingClientRect().width / el.parentElement!.getBoundingClientRect().width);
-  await page.waitForTimeout(400); // the change to Rich mode takes the mouse for a moment
+  await page.waitForTimeout(400); // the change to Visual mode takes the mouse for a moment
   await drag(page, 700);
   const small = (await image.boundingBox())!.width;
   expect(await share()).toBeCloseTo(0.8, 1);
@@ -563,7 +562,7 @@ test("a wide table scrolls by itself and does not widen the text", async ({ page
   const cells = Array.from({ length: 14 }, (_, i) => `Column${i}name`).join(" & ");
   writeFileSync(join(dir, RESULTS), `${"Early potato plants cover many metres. ".repeat(12)}\n\n\\begin{tabular}{${"l".repeat(14)}}\n${cells} \\\\\n\\end{tabular}\n`);
   await openResults(page);
-  await page.getByRole("button", { name: "Rich" }).click();
+  await page.getByRole("button", { name: "Visual" }).click();
   await expect(page.locator(".cm-v-table table")).toBeVisible();
   const size = await page.locator(".cm-scroller").evaluate((el) => {
     const box = el.querySelector(".cm-v-table")!;
@@ -571,4 +570,23 @@ test("a wide table scrolls by itself and does not widen the text", async ({ page
   });
   expect(size.text).toBeLessThanOrEqual(1);
   expect(size.table).toBeGreaterThan(100);
+});
+
+test("the top bar stays in one line on every screen", async ({ page, dir }) => {
+  await expect(page.locator(".pdfViewer .page canvas").first()).toBeVisible();
+  const bar = page.locator("header.top");
+  // Fonts of other systems are wider. The errors of a build and a long name need room too.
+  for (const spacing of ["0", "0.6px"]) {
+    await page.addStyleTag({ content: `.top { letter-spacing: ${spacing}; }` });
+    for (const width of [1920, 1536, 1440, 1366, 1280, 1138, 1024, 900, 720]) {
+      await page.setViewportSize({ width, height: 700 });
+      await expect.poll(() => bar.evaluate((b) => b.scrollWidth - b.clientWidth), { message: `${width} ${spacing}` }).toBeLessThanOrEqual(0);
+      const box = (await bar.boundingBox())!;
+      expect(box.height, `${width}`).toBeLessThan(60);
+      for (const name of ["Build PDF", "Export", "Visual"]) {
+        const b = (await page.getByRole("button", { name, exact: true }).boundingBox())!;
+        expect(b.x + b.width, `${name} at ${width}`).toBeLessThanOrEqual(width);
+      }
+    }
+  }
 });

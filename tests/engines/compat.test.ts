@@ -23,6 +23,7 @@ const CASES: Record<string, string> = {
   unicode: doc("\\input{glyphtounicode}\n\\pdfgentounicode=1"),
   info: doc("\\pdfinfo{/Title (x)}\n\\pdfcatalog{/PageMode /UseNone}"),
   graphicx: doc("\\usepackage[pdftex]{graphicx}\n\\usepackage[pdftex,table]{xcolor}\n\\usepackage[pdftex,colorlinks=true]{hyperref}"),
+  output: doc("\\pdfoutput=1\n\\usepackage{hyperref}"),
   class: doc("\\usepackage{graphicx}\\usepackage{hyperref}", "\\documentclass[pdftex,11pt]{article}"),
   microtype: doc("\\usepackage[activate={true,nocompatibility},final,tracking=true,kerning=true,spacing=true,factor=1100,stretch=10,shrink=10]{microtype}"),
   expansion: doc("\\usepackage[expansion=true]{microtype}"),

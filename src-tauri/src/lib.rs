@@ -61,6 +61,10 @@ fn build_progress(root: String, main: String) -> Res<(usize, String)> {
     core::build_progress(&root, &main)
 }
 #[tauri::command(async)]
+fn new_paper(folder: String) -> Res<String> {
+    core::new_paper(&folder)
+}
+#[tauri::command(async)]
 fn open_guide() -> Res<String> {
     core::open_guide()
 }
@@ -150,13 +154,14 @@ pub fn run() {
             let quit = MenuItem::with_id(app, "quit", "Quit TexFarm", true, if cfg!(windows) { None } else { Some("Cmd+Q") })?;
             let about = MenuItem::with_id(app, "about", "About TexFarm", true, None::<&str>)?;
             let guide = MenuItem::with_id(app, "guide", "Open the Guide", true, None::<&str>)?;
+            let new = MenuItem::with_id(app, "new", "New Paper…", true, if cfg!(windows) { None } else { Some("Cmd+N") })?;
             let open = MenuItem::with_id(app, "open", "Open Folder…", true, if cfg!(windows) { None } else { Some("Cmd+O") })?;
             let update = MenuItem::with_id(app, "update", "Check for Updates…", true, None::<&str>)?;
             let licences = MenuItem::with_id(app, "licences", "Licences", true, None::<&str>)?;
             // On Windows the page handles all keys itself, and there is no app menu.
             #[cfg(windows)]
             return Menu::with_items(app, &[
-                &Submenu::with_items(app, "File", true, &[&open, &sep()?, &quit])?,
+                &Submenu::with_items(app, "File", true, &[&new, &open, &sep()?, &quit])?,
                 &Submenu::with_items(app, "Help", true, &[&guide, &update, &licences, &about])?,
             ]);
             #[cfg(not(windows))]
@@ -173,7 +178,7 @@ pub fn run() {
                         &sep()?,
                         &quit,
                     ])?,
-                    &Submenu::with_items(app, "File", true, &[&open, &guide])?,
+                    &Submenu::with_items(app, "File", true, &[&new, &open, &guide])?,
                     // No Undo or Redo here: the native items would bypass the editor's own history.
                     &Submenu::with_items(app, "Edit", true, &[
                         &PredefinedMenuItem::cut(app, None)?,
@@ -194,7 +199,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             word_begin, word_figure, word_convert, word_render, word_save,
             term_open, term_write, term_resize, term_close, start_folder, open_url, list_files, read_text, read_sources, read_bytes, read_pdf, stat_files, write_text, rename_file,
-            export_pdf, compile, build_progress, open_guide, tool_status, install_tool, tool_progress, stop_compile, source_to_pdf, pdf_to_source,
+            export_pdf, compile, build_progress, new_paper, open_guide, tool_status, install_tool, tool_progress, stop_compile, source_to_pdf, pdf_to_source,
             update::check_update, update::download_update, update::install_update, update::restart_app
         ])
         .run(tauri::generate_context!())

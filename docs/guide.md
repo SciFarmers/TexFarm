@@ -5,15 +5,23 @@
 The red numbers in each picture belong to the list below it.
 The app has this guide as a LaTeX project. Click **Open the guide** on the first screen, build it, and try everything in it.
 
-The pictures show a Mac. On Windows, press Ctrl instead of ⌘.
+The pictures show a Mac. The app looks the same on Windows. There, press Ctrl instead of ⌘.
 
-## Install
+## Install on Windows
 
-**Windows:** open the installer. Windows says **Windows protected your PC**. Click **More info**, and then **Run anyway**.
+The first time, Windows says **Windows protected your PC**. This is not a bug. Windows shows it for new apps without a paid certificate, and we do not have one.
 
-**Mac:** open the `.dmg` and drag **TexFarm** to Applications. The first time, macOS says **“TexFarm” Not Opened**. This is not a bug. Apple shows it for every app without a paid Apple certificate, and we do not have one. You do this only once:
+![Install on Windows](images/install-windows.png)
 
-![Install](images/install.png)
+1. Open the installer. It needs no administrator rights.
+2. Click **More info**.
+3. Click **Run anyway**. If the button is not there, **Smart App Control** is on, and it blocks every app of this kind.
+
+## Install on a Mac
+
+Open the `.dmg` and drag **TexFarm** to Applications. The first time, macOS says **“TexFarm” Not Opened**. This is not a bug. Apple shows it for every app without a paid Apple certificate, and we do not have one. You do this only once:
+
+![Install on a Mac](images/install.png)
 
 1. Click **Done**. Do not click Move to Trash.
 2. Open **System Settings**, then **Privacy & Security**.
@@ -27,9 +35,10 @@ Open the app. The first time, it gets two free programs by itself: Tectonic for 
 ![Start](images/start.png)
 
 1. **Open folder.** Pick the folder that holds your `.tex` files.
-2. **Open the guide.** This guide is also a LaTeX project in the app. Change it, build it and export it to try everything.
-3. **Recent projects.** Next time, one click takes you back.
-4. **First start only.** The downloads run here (about 70 MB). You can already open a paper.
+2. **New paper.** Start with a small paper that builds fast and gives a clean Word file.
+3. **Open the guide.** This guide is also a LaTeX project in the app. Change it, build it and export it to try everything.
+4. **Recent projects.** Next time, one click takes you back.
+5. **First start only.** The downloads run here (about 70 MB). You can already open a paper.
 
 ## Write and build
 
@@ -38,7 +47,7 @@ Open the app. The first time, it gets two free programs by itself: Tectonic for 
 ![Write and build](images/write.png)
 
 1. **Files** of your project. Text, images, PDFs and tables open in tabs.
-2. **Source or Rich.** Rich shows headings, figures, tables and math as they look.
+2. **Source or Visual.** Visual shows headings, figures, tables and math as they look.
 3. **Format.** Headings, bold, math, citations, search and text alignment.
 4. **Build PDF**, or press ⌘S. The app saves by itself.
 5. **The PDF.** Double-click a place in it to jump to its source.

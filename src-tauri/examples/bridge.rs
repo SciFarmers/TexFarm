@@ -24,6 +24,7 @@ fn run(cmd: &str, a: &Value) -> Res<Vec<u8>> {
         "compile" => js(json!(compile(root, s("main"), s("engine"))?)),
         "check_update" => js(Value::Null), // only the packaged app can replace itself
         "build_progress" => js(json!(build_progress(root, s("main"))?)),
+        "new_paper" => js(json!(new_paper(s("folder"))?)),
         "open_guide" => js(json!(open_guide()?)),
         "tool_status" => js(json!(tool_status())),
         "install_tool" => js(json!(install_tool(s("tool"))?)),

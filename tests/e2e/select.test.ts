@@ -3,7 +3,7 @@ import { cpSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:f
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-/** Rich mode, with a long paper and one paragraph full of commands. */
+/** Visual mode, with a long paper and one paragraph full of commands. */
 test.beforeEach(async ({ page }, info) => {
   const dir = realpathSync(mkdtempSync(join(tmpdir(), "texfarm-select-")));
   info.annotations.push({ type: "dir", description: dir });
@@ -14,7 +14,7 @@ test.beforeEach(async ({ page }, info) => {
   await page.locator("body[data-ready]").waitFor();
   await page.locator(".tree summary", { hasText: "sections" }).click();
   await page.locator('.tree [title="sections/results.tex"]').click();
-  await page.getByRole("button", { name: "Rich", exact: true }).click();
+  await page.getByRole("button", { name: "Visual", exact: true }).click();
   await page.locator(".cm-visual .cm-line .cm-v-math").first().waitFor();
   // The end of the build changes the buttons above, which can move the text. The places are measured after that.
   await expect(page.getByRole("button", { name: "Build PDF" })).toBeVisible({ timeout: 12_000 });

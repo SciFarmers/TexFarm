@@ -8,6 +8,8 @@ export interface BibEntry {
   year: string;
   journal: string;
   doi: string;
+  /** Volume, pages and what else a reference list prints. */
+  more?: Record<"volume" | "number" | "pages" | "publisher" | "url" | "eprint", string>;
 }
 /** Where a label is, and what it names. */
 export interface LabelPlace {
@@ -31,8 +33,15 @@ interface FileIndex {
   isMain: boolean;
 }
 
+/** \"u and \c{c} as one letter, and the letters that have a name of their own. */
+const ACCENTS: Record<string, string> = { "`": "\u0300", "'": "\u0301", "^": "\u0302", "~": "\u0303", '"': "\u0308", "=": "\u0304", ".": "\u0307", u: "\u0306", v: "\u030c", H: "\u030b", t: "\u0361", c: "\u0327", d: "\u0323", k: "\u0328", b: "\u0331", r: "\u030a" };
+const LETTERS: Record<string, string> = { aa: "å", AA: "Å", o: "ø", O: "Ø", l: "ł", L: "Ł", ae: "æ", AE: "Æ", oe: "œ", OE: "Œ", ss: "ß", i: "i", j: "j", dh: "ð", DH: "Ð", th: "þ", TH: "Þ", dj: "đ", DJ: "Đ", ng: "ŋ" };
+export const letters = (s: string) =>
+  s
+    .replace(/\\(?:([`'^"~=.])|([uvHtcdkbr])(?![A-Za-z]))\s*(?:\{\s*\\?([A-Za-z])\s*\}|\\?([A-Za-z]))/g, (_, sign, name, a, b) => ((a ?? b) + ACCENTS[sign ?? name]).normalize("NFC"))
+    .replace(/\\(aa|AA|ae|AE|oe|OE|ss|dh|DH|th|TH|dj|DJ|ng|o|O|l|L|i|j)(?![A-Za-z])(?:\{\}|\s+)?/g, (_, name) => LETTERS[name]);
 export const plain = (s: string) =>
-  s.replace(/\\(?:text\w+|emph)\s*\{/g, "{").replace(/\\[`'^"~=.uvHtcdbkr]\s*\{?\\?([A-Za-z])\}?/g, "$1").replace(/\\([%&_#$])/g, "$1").replace(/[{}]/g, "").replace(/\s+/g, " ").trim();
+  letters(s.replace(/\\(?:text\w+|emph)\s*\{/g, "{")).replace(/\\([%&_#$])/g, "$1").replace(/[{}]/g, "").replace(/\s+/g, " ").trim();
 
 export function parseBib(text: string): BibEntry[] {
   const out: BibEntry[] = [];
@@ -53,7 +62,7 @@ export function parseBib(text: string): BibEntry[] {
       if (body[at] === '"') return plain(body.slice(at + 1, body.indexOf('"', at + 1)));
       return /^[^,\s}]*/.exec(body.slice(at))![0];
     };
-    out.push({ key: m[2], type: m[1].toLowerCase(), title: field("title"), author: field("author"), year: field("year") || field("date").slice(0, 4), journal: field("journal") || field("journaltitle") || field("booktitle"), doi: field("doi").replace(/^(https?:\/\/(dx\.)?doi\.org\/|doi:\s*)/i, "") });
+    out.push({ key: m[2], type: m[1].toLowerCase(), title: field("title"), author: field("author"), year: field("year") || field("date").slice(0, 4), journal: field("journal") || field("journaltitle") || field("booktitle"), doi: field("doi").replace(/^(https?:\/\/(dx\.)?doi\.org\/|doi:\s*)/i, ""), more: { volume: field("volume"), number: field("number"), pages: field("pages"), publisher: field("publisher") || field("institution") || field("school"), url: field("url"), eprint: field("eprint") } });
   }
   return out;
 }
@@ -77,7 +86,7 @@ function indexFile(path: string, text: string): FileIndex {
     if (t.name === "label") {
       const g = argsAfter(text, t.to, 1)[0];
       if (g) out.labels.push(text.slice(g.from + 1, g.to - 1));
-    } else if (t.name === "documentclass") out.isMain = true;
+    } else if (t.name === "documentclass") out.isMain = /\.tex$/i.test(path); // a class can name it too
     else if (/^(re)?newcommand\*?$/.test(t.name)) {
       const gs = argsAfter(text, t.to, 4);
       const [name, body] = gs.filter((g) => !g.optional);

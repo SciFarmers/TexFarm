@@ -1,0 +1,21 @@
+\begin{thebibliography}{2}
+\ifx \bsnm \undefined \def \bsnm#1{#1}\fi
+\ifx \bauthor \undefined \def \bauthor#1{#1}\fi
+\ifx \batitle \undefined \def \batitle#1{#1}\fi
+\ifx \barticle \undefined \def \barticle#1{#1}\fi
+\ifx \endbibitem \undefined \def \endbibitem {}\fi
+\providecommand \noopfarm@x [0]{\relax}%
+%%% 1
+\bibitem{bean}
+\begin{barticle}
+\bauthor{\bsnm{Bean}, B.}: \batitle{Rows of corn} (2020)
+\end{barticle}
+\noopfarm@x
+\endbibitem
+%%% 2
+\bibitem{cole}
+\begin{barticle}
+\bauthor{\bsnm{Cole}, C.}: \batitle{Cows and corn} (2021)
+\end{barticle}
+\endbibitem
+\end{thebibliography}

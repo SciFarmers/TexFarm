@@ -2,6 +2,7 @@ import "pdfjs-dist/web/pdf_viewer.css";
 import * as pdfjs from "pdfjs-dist/legacy/build/pdf.mjs"; // the normal build needs the newest macOS
 import workerUrl from "./pdf-worker?worker&url";
 import { openUrl, type PdfPlace } from "./backend";
+import type { PdfText } from "./word/compare";
 
 declare const __PDF_ASSETS__: string;
 pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
@@ -47,6 +48,37 @@ export async function drawPages(data: ArrayBuffer, dpi: number): Promise<HTMLCan
       canvas.height = viewport.height;
       await (await doc.getPage(n)).render({ canvas, viewport, intent: "print" }).promise;
       out.push(canvas);
+    }
+    return out;
+  } finally {
+    void task.destroy();
+  }
+}
+
+/** The lines of text of every page, with their places, for the check of the Word export. */
+export async function readText(data: ArrayBuffer): Promise<PdfText> {
+  const task = open(data);
+  try {
+    const doc = await task.promise;
+    const out: PdfText = [];
+    for (let n = 1; n <= doc.numPages; n++) {
+      const page = await doc.getPage(n);
+      const [left, , , top] = page.view;
+      const lines: PdfText[number] = [];
+      let line: PdfText[number][number] | null = null;
+      for (const item of (await page.getTextContent()).items) {
+        if (!("str" in item)) continue;
+        const [, , , , x, y] = item.transform;
+        if (item.str.trim()) {
+          line ??= { text: "", x: x - left, y: top - y - item.height, w: 0, h: item.height };
+          line.w = Math.max(line.w, x - left + item.width - line.x);
+        }
+        if (line) line.text += item.str;
+        if (item.hasEOL && line) line = (lines.push(line), null);
+      }
+      if (line) lines.push(line);
+      out.push(lines);
+      page.cleanup();
     }
     return out;
   } finally {

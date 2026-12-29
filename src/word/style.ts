@@ -246,6 +246,17 @@ function pageNumbers(files: Record<string, Uint8Array>, page: Element) {
   footer.setAttributeNS(R, "r:id", "rIdPages");
 }
 
+/** The text of a .docx, one line for each paragraph. */
+export function docxText(docx: Uint8Array, apart = false): string {
+  const files = unzipSync(docx, { filter: (f) => /^word\/(document|footnotes|endnotes)\.xml$/.test(f.name) });
+  return Object.values(files).flatMap((f) => all(new DOMParser().parseFromString(strFromU8(f), "application/xml").documentElement, "p")).map((p) => {
+    // A raised mark is not a part of the word before it.
+    for (const v of all(p, "vertAlign")) for (const t of all(v.parentElement!.parentElement!, "t")) t.textContent = ` ${t.textContent} `;
+    // With `apart`, the parts of a formula are not one number: a root, an index or a fraction.
+    if (apart) for (const name of ["sup", "sub", "num", "den", "deg", "e", "mc", "me"]) for (const part of p.getElementsByTagNameNS("*", name)) for (const t of [...part.getElementsByTagNameNS("*", "t")].slice(0, 1)) t.textContent = ` ${t.textContent}`;
+    return fullText(p);
+  }).join("\n");
+}
 export function styleDocx(docx: Uint8Array): Uint8Array {
   const files = unzipSync(docx);
   const open = (name: string) => new DOMParser().parseFromString(strFromU8(files[name]), "application/xml");

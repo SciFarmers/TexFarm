@@ -1,0 +1,10 @@
+\documentclass{article}
+\usepackage{hyperref}
+% Text that only TeX prints. The check of the export has to find it.
+\AtEndDocument{\par Nine careful people measured the old farm of this paper in a very cold spring.}
+\begin{document}
+% The .bib file of this paper is not here, as in many papers from arXiv.
+Corn grows \cite{bean}, and cows eat it \cite{cole,bean}.
+\bibliographystyle{plain}
+\bibliography{gone}
+\end{document}

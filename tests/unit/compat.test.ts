@@ -8,7 +8,9 @@ test("leaves source alone that already works", () => {
     "\\ifPDFTeX\n\\usepackage[latin1]{inputenc}\\pdfminorversion=7\n\\fi",
     "\\ifpdf\\pdfinfo{/A (b)}\\else x\\fi",
     "% \\usepackage{minted}\n\\begin{verbatim}\n\\usepackage{minted}\n\\end{verbatim}",
-    "\\usepackage[utf8]{inputenc}\\usepackage{microtype}\\usepackage[final]{microtype}\\pdfoutput=1",
+    "\\usepackage[utf8]{inputenc}\\usepackage{microtype}\\usepackage[final]{microtype}",
+    "\\ifdefined\\XeTeXversion\\else\\pdfoutput=1 \\fi",
+    "\\pdfoutput=0",
     "\\newcommand{\\x}{\\pdfminorversion=7}",
     "\\usepackage[backend=bibtex,style=nature]{biblatex}",
     "\\includegraphics[width=1cm]{a.pdf}",
@@ -25,7 +27,7 @@ test("fixes keep the rest of the text and run once", () => {
   expect(applyFixes("a.tex", fixed)).toBe(fixed);
 });
 test("explains what it cannot fix, and changes nothing there", () => {
-  const t = "\\usepackage{minted}\n\\usepackage{biblatex}\n\\includegraphics{x.eps}";
+  const t = "\\usepackage{minted}\n\\usepackage{pstricks}\n\\includegraphics{x.eps}";
   const f = checkCompat("a.tex", t);
   expect(f.map((x) => [x.line, !!x.help, !!x.fix])).toEqual([[1, true, false], [2, true, false], [3, true, false]]);
   expect(applyFixes("a.tex", t)).toBe(t);

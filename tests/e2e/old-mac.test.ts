@@ -52,7 +52,7 @@ for (const macOS of [13, 15]) test(`the app opens, builds and shows a paper on m
     await expect(page.locator(".pdfViewer .textLayer").first()).toContainText("Crop rotation");
     await page.locator(".tree summary", { hasText: "sections" }).click();
     await page.locator('.tree [title="sections/results.tex"]').click();
-    await page.getByRole("button", { name: "Rich" }).click();
+    await page.getByRole("button", { name: "Visual" }).click();
     await expect(page.locator(".cm-content .katex").first()).toBeVisible();
     await page.getByRole("button", { name: "Export" }).click();
     await expect(page.locator(".menu")).toBeVisible();

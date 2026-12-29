@@ -32,11 +32,21 @@ button.bold { font-weight: 800; }
 button.italic { font-style: italic; font-family: Georgia, serif; }
 label { display: inline-flex; align-items: center; gap: 5px; color: var(--muted); white-space: nowrap; }
 
-.top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 14px; font-size: 14.5px; border-bottom: 2px solid var(--ink); }
+.top { display: flex; overflow-x: auto; scrollbar-width: none; flex: none; align-items: center; gap: 8px; padding: 10px 14px; font-size: 14.5px; border-bottom: 2px solid var(--ink); }
 .top > * { flex-shrink: 0; }
 .top button, .top select { padding: 6px 11px; }
 .top select { appearance: none; -webkit-appearance: none; padding-right: 26px; text-overflow: ellipsis; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='none' stroke='%2356605c' stroke-width='1.6'%3E%3Cpath d='M1 1l4 4 4-4'/%3E%3C/svg%3E") no-repeat right 10px center; }
-.zoom-app button { padding: 6px 8px; font-variant-numeric: tabular-nums; }
+.top button, .top label { white-space: nowrap; }
+/* Less room: first the air goes, then words, then what another button also does. See fitted() in main.ts. */
+.top:not([data-tight="0"]) { gap: 5px; padding: 8px 8px; font-size: 13.5px; }
+.top:not([data-tight="0"]) :is(button, select) { padding-left: 8px; }
+.top:not([data-tight="0"]) button { padding-right: 8px; }
+.top:not([data-tight="0"]) select { max-width: 120px; }
+.top:is([data-tight="2"], [data-tight="3"], [data-tight="4"]) .more, .top:is([data-tight="2"], [data-tight="3"], [data-tight="4"]) .spare { display: none; }
+.top:is([data-tight="3"], [data-tight="4"]) select { max-width: 84px; }
+.top:is([data-tight="3"], [data-tight="4"]) .project { max-width: 130px; font-size: 15px; }
+.top[data-tight="4"] :is(select, label) { display: none; }
+.zoom-app button { padding: 1px 7px; font-size: 12px; font-variant-numeric: tabular-nums; }
 .zoom-app button:nth-child(2) { min-width: 52px; border-radius: 0; }
 .top select { max-width: 150px; }
 .top .project { border: 0; border-radius: 0; font-size: 18px; font-weight: 800; letter-spacing: -0.02em; background: var(--yellow); padding: 2px 9px; max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -325,3 +335,5 @@ dialog[open]::backdrop { animation: appear .18s ease-out; }
 .setup-row button { justify-self: end; }
 .broken { max-width: 44rem; margin: 15vh auto; padding: 0 1.5rem; }
 .broken pre { margin-top: 1rem; padding: 0.75rem; border: 1px solid #c9cfcc; white-space: pre-wrap; user-select: text; -webkit-user-select: text; }
+.report { position: fixed; left: 16px; bottom: 48px; width: min(420px, 60vw); background: #fff; z-index: 15; }
+.report .findings { max-height: 40vh; }

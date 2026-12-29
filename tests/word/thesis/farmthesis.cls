@@ -27,4 +27,6 @@
 \printnomenclature
 \clearpage
 }
+\newbox\farm@box
+\newcommand{\statement}[1]{\global\setbox\farm@box\hbox{#1}}
 \makeatother

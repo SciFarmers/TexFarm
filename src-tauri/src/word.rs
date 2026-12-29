@@ -52,7 +52,7 @@ pub fn word_begin(root: &str, main: &str) -> Res<WordBuild> {
     let mut aux = HashMap::new();
     // The build folder comes last, because its files are newer.
     // \include writes an .aux for each chapter, in the same folders as the sources.
-    let mut dirs = vec![(built.clone(), 0), (main_dir, 3)];
+    let mut dirs = vec![(built.clone(), 0), (main_dir.clone(), 3)];
     let mut found = Vec::new();
     while let Some((dir, depth)) = dirs.pop() {
         for path in fs::read_dir(dir).into_iter().flatten().flatten().map(|e| e.path()) {
@@ -71,7 +71,9 @@ pub fn word_begin(root: &str, main: &str) -> Res<WordBuild> {
         }
     }
     let main = jobname(main)?.to_string();
-    let bbl = text(&built.join(format!("{main}.bbl"))).unwrap_or_default();
+    // Papers often come with their .bbl and without the .bib. Then the build makes no new one.
+    let name = format!("{main}.bbl");
+    let bbl = text(&built.join(&name)).or_else(|_| text(&main_dir.join(&name))).unwrap_or_default();
     Ok(WordBuild { main, aux, bbl })
 }
 
@@ -94,6 +96,8 @@ pub struct WordResult {
     pub docx: String,
     /// Commands and files that pandoc left out, so the user knows what to check.
     pub skipped: Vec<String>,
+    /// Mathematics that pandoc could not write as a formula. It stands in the file as TeX code.
+    pub formulas: Vec<String>,
 }
 
 pub fn word_convert(root: &str, tex: &str) -> Res<WordResult> {
@@ -112,6 +116,7 @@ pub fn word_convert(root: &str, tex: &str) -> Res<WordResult> {
     let docx = base64::engine::general_purpose::STANDARD.encode(fs::read(work.join("paper.docx")).map_err(|e| e.to_string())?);
     let log = fs::read_to_string(work.join("pandoc.json")).unwrap_or_default();
     let log: Vec<serde_json::Value> = serde_json::from_str(&log).unwrap_or_default();
+    let formulas = log.iter().filter(|e| e["type"] == "CouldNotConvertTeXMath").filter_map(|e| e["contents"].as_str().map(String::from)).collect();
     let mut skipped: Vec<String> = log
         .iter()
         .filter_map(|e| match e["type"].as_str()? {
@@ -122,7 +127,7 @@ pub fn word_convert(root: &str, tex: &str) -> Res<WordResult> {
         .collect();
     skipped.sort();
     skipped.dedup();
-    Ok(WordResult { docx, skipped })
+    Ok(WordResult { docx, skipped, formulas })
 }
 
 /// Write the finished file to the place that the user picked in the save dialog.

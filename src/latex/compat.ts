@@ -63,6 +63,13 @@ export function checkCompat(path: string, text: string): Finding[] {
         const to = t.to + m[0].trimEnd().length;
         add(t.from, to, `\\${t.name} exists only in pdfTeX`, { insert: `\\ifdefined\\${t.name}${text.slice(t.from, to)} \\fi` });
       }
+    } else if (t.name === "pdfoutput") {
+      // arXiv asks for this line. It makes hyperref take XeTeX for pdfTeX, which gives hundreds of errors.
+      const m = /^\s*=?\s*1[ \t]?/.exec(text.slice(t.to, t.to + 20));
+      if (m) {
+        const to = t.to + m[0].trimEnd().length;
+        add(t.from, to, "\\pdfoutput is for pdfTeX, and confuses hyperref in Tectonic", { insert: `\\ifdefined\\XeTeXversion\\else${text.slice(t.from, to)} \\fi` });
+      }
     } else if (PDFTEX_GROUPS.test(t.name)) {
       const g = argsAfter(text, t.to + /^\s*/.exec(text.slice(t.to))![0].length, 1)[0];
       if (g && !g.optional) add(t.from, g.to, `\\${t.name} exists only in pdfTeX`, { insert: `\\ifdefined\\${t.name}${text.slice(t.from, g.to)}\\fi` });
@@ -84,10 +91,6 @@ export function checkCompat(path: string, text: string): Finding[] {
       const has = (p: string) => packages.includes(p);
 
       for (const p of packages) if (HELP[p] && t.name !== "documentclass") add(t.from, name.to, `The package ${p} does not work in Tectonic`, { help: HELP[p] });
-      if (has("biblatex") && !/backend\s*=\s*bibtex/.test(options))
-        add(t.from, name.to, "biblatex needs the program Biber", {
-          help: "Tectonic does not include Biber. The shortest way is the option backend=bibtex, as in \\usepackage[backend=bibtex]{biblatex}. Then check the bibliography, because sorting and some fields can change.",
-        });
       if (/(?:^|,)\s*pdftex\s*(?:,|$)/.test(options) && (t.name === "documentclass" || packages.some((p) => /^(graphicx|graphics|color|xcolor|hyperref|geometry|pdfpages|bookmark)$/.test(p)))) {
         const rest = options.split(",").filter((o) => o.trim() !== "pdftex").join(",").trim();
         add(t.from, name.to, "The option pdftex is wrong for XeTeX. LaTeX finds the engine by itself", {

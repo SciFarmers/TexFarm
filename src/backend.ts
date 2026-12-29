@@ -13,6 +13,8 @@ export interface CompileResult {
   ms: number;
   log: string;
   aux: string;
+  /** A tool that this paper needs. Build again when it is here. */
+  needs?: Tool | null;
 }
 export interface PdfPlace {
   page: number;
@@ -49,7 +51,7 @@ export const openBackend = (root: string) => ({
   wordBegin: (main: string): Promise<{ main: string; aux: Record<string, string>; bbl: string }> => call("word_begin", { root, main }),
   wordFigure: (name: string, png: string): Promise<void> => call("word_figure", { root, name, png }),
   wordRender: (main: string, engine: string, tex: string): Promise<ArrayBuffer> => call("word_render", { root, main, engine, tex }, true),
-  wordConvert: (tex: string): Promise<{ docx: string; skipped: string[] }> => call("word_convert", { root, tex }),
+  wordConvert: (tex: string): Promise<{ docx: string; skipped: string[]; formulas: string[] }> => call("word_convert", { root, tex }),
   wordSave: (dest: string, docx: string): Promise<string> => call("word_save", { root, dest, docx }),
   stop: (): Promise<void> => call("stop_compile", {}),
   sourceToPdf: (main: string, path: string, line: number): Promise<PdfPlace> => call("source_to_pdf", { root, main, path, line }),
@@ -105,7 +107,12 @@ export async function pickFolder(): Promise<string | null> {
   if (inApp) return dialog.open({ directory: true, title: "Open a LaTeX project folder" });
   return prompt("Project folder (absolute path)");
 }
-export type Tool = "tectonic" | "pandoc";
+/** Asks for a name and a place, and starts a small paper there. */
+export async function newPaper(): Promise<string | null> {
+  const folder = inApp ? await dialog.save({ title: "New paper", defaultPath: "My paper" }) : prompt("New paper (absolute path)");
+  return folder && call("new_paper", { folder });
+}
+export type Tool = "tectonic" | "pandoc" | "biber";
 /** Which programs this computer has. */
 export const toolStatus = (): Promise<Record<Tool | "latexmk", boolean>> => call("tool_status", {});
 export const installTool = (tool: Tool): Promise<void> => call("install_tool", { tool });

@@ -213,9 +213,24 @@ pub fn open_guide() -> Res<String> {
     }
     let home = std::env::var("TEXFARM_HOME").map_or_else(|_| os::home(), |dir| Ok(dir.into()))?;
     // Each version has its own folder, so a new guide does not mix with an old one that somebody changed.
-    let root = home.join(concat!("TexFarm Guide ", env!("CARGO_PKG_VERSION_MAJOR"), ".", env!("CARGO_PKG_VERSION_MINOR")));
+    let root = home.join(concat!("TexFarm Guide ", env!("CARGO_PKG_VERSION")));
     put(&GUIDE, &root).map_err(|e| err("TexFarm Guide", e))?;
     Ok(root.to_string_lossy().into_owned())
+}
+
+static PAPER: include_dir::Dir = include_dir::include_dir!("$CARGO_MANIFEST_DIR/paper");
+
+/// Start a small paper in a new folder. A folder that holds something is never touched.
+pub fn new_paper(folder: &str) -> Res<String> {
+    let dir = Path::new(folder);
+    if !dir.is_absolute() {
+        return Err("The new paper needs a full path.".into());
+    }
+    if dir.exists() && fs::read_dir(dir).map_or(true, |mut d| d.next().is_some()) {
+        return Err("There is already something with this name. Choose another name for the new paper.".into());
+    }
+    fs::create_dir_all(dir).and_then(|_| PAPER.files().try_for_each(|f| fs::write(dir.join(f.path()), f.contents()))).map_err(|e| err("New paper", e))?;
+    Ok(folder.into())
 }
 
 /// Where the app keeps the programs that it downloads.
@@ -255,14 +270,16 @@ pub struct ToolStatus {
     pub latexmk: bool,
     pub tectonic: bool,
     pub pandoc: bool,
+    pub biber: bool,
 }
 pub fn tool_status() -> ToolStatus {
-    ToolStatus { latexmk: find_latexmk().is_some(), tectonic: find_tectonic().is_some(), pandoc: crate::word::pandoc().is_some() }
+    ToolStatus { latexmk: find_latexmk().is_some(), tectonic: find_tectonic().is_some(), pandoc: crate::word::pandoc().is_some(), biber: biber_pair().is_some() }
 }
 pub fn install_tool(tool: &str) -> Res<()> {
     match tool {
         "tectonic" => install_tectonic(),
         "pandoc" => crate::word::install_pandoc(),
+        "biber" => install_biber(),
         _ => Err(format!("{tool}: not a tool of this app")),
     }
 }
@@ -275,7 +292,15 @@ fn downloads(name: &str) -> Vec<PathBuf> {
 }
 /// Bytes of a tool that are here so far.
 pub fn tool_progress(tool: &str) -> u64 {
-    downloads(tool).iter().filter_map(|d| fs::metadata(d.join("archive")).ok()).map(|m| m.len()).max().unwrap_or(0)
+    if tool == "biber" {
+        // Two downloads, one after the other.
+        let first = if biber_dir().is_ok_and(|d| d.join("biblatex").is_dir()) { BIBLATEX_BYTES } else { progress("biblatex") };
+        return first + progress("biber");
+    }
+    progress(tool)
+}
+fn progress(name: &str) -> u64 {
+    downloads(name).iter().filter_map(|d| fs::metadata(d.join("archive")).ok()).map(|m| m.len()).max().unwrap_or(0)
 }
 
 /// The official release of Tectonic. To update, change the version and all checksums from the GitHub release page.
@@ -290,18 +315,33 @@ const TECTONIC_BUILD: (&str, &str) = if cfg!(windows) {
 
 /// Download one program of an official release into the support folder, and check it before use.
 pub(crate) fn download_tool(what: &str, url: &str, sha: &str, member: &str, name: &str) -> Res<()> {
+    download(what, url, sha, member, name, &support_dir()?.join(os::program(name)), false)
+}
+/// The same for a file or folder that goes to `dest`. With `gunzip` the checksum is the one of the .tar inside,
+/// because GitHub may pack the source of a release again.
+fn download(what: &str, url: &str, sha: &str, member: &str, name: &str, dest: &Path, gunzip: bool) -> Res<()> {
     let dir = support_dir()?;
     for old in downloads(name) {
-        // curl stops after ten minutes, so an older folder belongs to an app that was closed.
+        // curl stops after an hour, so an older folder belongs to an app that was closed.
         let age = fs::metadata(&old).and_then(|m| m.modified()).ok().and_then(|t| t.elapsed().ok());
-        if age.is_some_and(|a| a.as_secs() > 900) {
+        if age.is_some_and(|a| a.as_secs() > 3900) {
             let _ = fs::remove_dir_all(old);
         }
     }
     let work = dir.join(format!("download-{name}-{}", std::process::id()));
     fs::create_dir_all(&work).map_err(|e| err("support folder", e))?;
-    let curl = ["-fsSL", "--proto", "=https", "--proto-redir", "=https", "--connect-timeout", "20", "--max-time", "600", "-o", "archive", url];
-    let result = run_in(&work, "curl", &curl).and_then(|_| unpack(&work, what, sha, member, &dir.join(os::program(name))));
+    // A slow network may take its time. A dead one may not.
+    let curl = ["-fsSL", "--proto", "=https", "--proto-redir", "=https", "--connect-timeout", "20", "--speed-limit", "2000", "--speed-time", "60", "--max-time", "3600", "-o", "archive", url];
+    let result = run_in(&work, "curl", &curl).and_then(|_| {
+        if gunzip {
+            let packed = fs::File::open(work.join("archive")).map_err(|e| err(what, e))?;
+            let mut tar = fs::File::create(work.join("tar")).map_err(|e| err(what, e))?;
+            std::io::copy(&mut flate2::read::GzDecoder::new(packed), &mut tar).map_err(|e| err(what, e))?;
+            drop(tar);
+            fs::rename(work.join("tar"), work.join("archive")).map_err(|e| err(what, e))?;
+        }
+        unpack(&work, what, sha, member, dest)
+    });
     let _ = fs::remove_dir_all(&work);
     result
 }
@@ -333,6 +373,60 @@ fn install_tectonic() -> Res<()> {
     let v = TECTONIC_VERSION;
     let url = format!("https://github.com/tectonic-typesetting/tectonic/releases/download/tectonic%40{v}/tectonic-{v}-{build}");
     download_tool("Tectonic", &url, sha, &os::program("tectonic"), "tectonic")
+}
+
+/// Biber, and the version of biblatex that writes the files it reads. Tectonic brings a biblatex of 2022 and no Biber,
+/// and the two work only as a pair. To update, take a Biber and a biblatex that both name the same control file version.
+const BIBER_VERSION: &str = "2.22";
+const BIBER_BUILD: (&str, &str) = if cfg!(windows) {
+    ("Windows/biber-MSWIN64.zip", "b3be34ac97b34aae93a4bd46788a71c80e9dc803c2601cfe211d423b417f40f9")
+} else {
+    ("MacOS/biber-darwin_universal.tar.gz", "b0dc9804c803057a65f8dd5399f4c10e8dde207678dc9806a90a9d232afa0f37")
+};
+const BIBLATEX: (&str, &str) = ("3.21", "2025/07/10");
+const BIBLATEX_TAR: &str = "8f35615c0d5c18dbb28206ac47af66b53d66361ff4632bc6c93913dfd564e453";
+const BIBLATEX_BYTES: u64 = 18_878_282;
+
+fn biber_dir() -> Res<PathBuf> {
+    Ok(support_dir()?.join(format!("biber-{BIBER_VERSION}")))
+}
+/// The folder with both, when it is complete.
+fn biber_pair() -> Option<PathBuf> {
+    biber_dir().ok().filter(|d| d.join(os::program("biber")).is_file() && d.join("biblatex").is_dir())
+}
+fn install_biber() -> Res<()> {
+    let dir = biber_dir()?;
+    fs::create_dir_all(&dir).map_err(|e| err("support folder", e))?;
+    let (version, date) = BIBLATEX;
+    if !dir.join("biblatex").is_dir() {
+        let raw = dir.join("biblatex.new");
+        let _ = fs::remove_dir_all(&raw);
+        let url = format!("https://codeload.github.com/plk/biblatex/tar.gz/refs/tags/v{version}");
+        download("biblatex", &url, BIBLATEX_TAR, &format!("biblatex-{version}/tex/latex/biblatex"), "biblatex", &raw, true)?;
+        // The source leaves the version open, and the release script of biblatex writes it in.
+        let sty = raw.join("biblatex.sty");
+        let text = fs::read_to_string(&sty).map_err(|e| err("biblatex", e))?.replacen("{DATE}", &format!("{{{date}}}"), 1).replacen("{VERSION}", &format!("{{{version}}}"), 1);
+        fs::write(&sty, text).and_then(|_| fs::rename(&raw, dir.join("biblatex"))).map_err(|e| err("biblatex", e))?;
+    }
+    let (build, sha) = BIBER_BUILD;
+    let url = format!("https://downloads.sourceforge.net/project/biblatex-biber/biblatex-biber/{BIBER_VERSION}/binaries/{build}");
+    let program = os::program("biber");
+    download("Biber", &url, sha, &program, "biber", &dir.join(&program), false)
+}
+/// The log of a document that needs Biber names its control file.
+fn calls_biber(log: &str) -> bool {
+    log.contains(".bcf")
+}
+/// Tectonic looks in these folders before its own bundle.
+fn use_pair(cmd: &mut Command, pair: &Path) {
+    let styles = pair.join("biblatex");
+    for dir in [styles.clone(), styles.join("bbx"), styles.join("cbx"), styles.join("lbx")] {
+        cmd.arg("-Z").arg(format!("search-path={}", dir.display()));
+    }
+    let path = std::env::split_paths(&tool_path()).collect::<Vec<_>>();
+    if let Ok(path) = std::env::join_paths(std::iter::once(pair.to_path_buf()).chain(path)) {
+        cmd.env("PATH", path);
+    }
 }
 
 /// Build output lives outside the project, so the app never touches a PDF that is tracked in git.
@@ -384,6 +478,8 @@ pub struct CompileResult {
     pub log: String,
     /// The .aux text, which holds the printed number of every label.
     pub aux: String,
+    /// A tool to install before the next build, because this paper cannot do without it.
+    pub needs: Option<String>,
 }
 
 static RUNNING: AtomicU32 = AtomicU32::new(0);
@@ -416,8 +512,10 @@ fn run_tex(mut cmd: Command, dir: &Path, out: &Path, job: &str) -> Res<(bool, St
     let console = fs::File::create(&console_path).map_err(|e| err("cache folder", e))?;
     let log_path = out.join(format!("{job}.log"));
     let _ = fs::remove_file(&log_path);
+    if !cmd.get_envs().any(|(name, _)| name == "PATH") {
+        cmd.env("PATH", tool_path());
+    }
     cmd.current_dir(dir)
-        .env("PATH", tool_path())
         .env("max_print_line", "10000") // no hard wraps in the log, so it can be parsed
         .stdin(Stdio::null())
         .stdout(console.try_clone().map_err(|e| e.to_string())?)
@@ -435,7 +533,72 @@ fn run_tex(mut cmd: Command, dir: &Path, out: &Path, job: &str) -> Res<(bool, St
     Ok((status.map_err(|e| e.to_string())?.success(), log))
 }
 
+/// True when the paper names .bib files, none of them is there, and its finished reference list is. arXiv gives papers like this.
+fn only_bbl(root: &str, main_path: &Path) -> bool {
+    let dir = main_path.parent().unwrap_or(Path::new(""));
+    if !main_path.with_extension("bbl").is_file() {
+        return false;
+    }
+    let mut names = Vec::new();
+    for (path, text) in read_sources(root).unwrap_or_default() {
+        if !path.ends_with(".tex") {
+            continue;
+        }
+        for line in text.lines() {
+            let code = line.split('%').next().unwrap_or("");
+            for part in code.split("\\bibliography{").skip(1) {
+                names.extend(part.split('}').next().unwrap_or("").split(',').map(|n| n.trim().trim_end_matches(".bib").to_string()));
+            }
+        }
+    }
+    !names.is_empty() && !names.iter().any(|n| dir.join(format!("{n}.bib")).is_file())
+}
+/// Where the copy of a main document lies that reads its .bbl. See `compile`.
+fn bbl_copy(out: &Path, main_path: &Path) -> PathBuf {
+    out.join("with-bbl").join(main_path.file_name().unwrap_or_default())
+}
+
 pub fn compile(root: &str, main: &str, engine: &str) -> Res<CompileResult> {
+    let start = Instant::now();
+    let pair = biber_pair();
+    // The log of the last build tells if this paper uses Biber. When that has changed, one more run is needed.
+    let last = calls_biber(&lossy(&build_dir(root)?.join(format!("{}.log", jobname(main)?))));
+    let mut result = compile_once(root, main, engine, pair.as_deref().filter(|_| last))?;
+    if result.engine == "tectonic" && !result.stopped {
+        let now = calls_biber(&result.log);
+        if now && pair.is_none() {
+            result.needs = Some("biber".into());
+        } else if now != last && pair.is_some() {
+            result = compile_once(root, main, engine, pair.as_deref().filter(|_| now))?;
+        }
+    }
+    // The PDF writer of Tectonic can lose an object of a large paper with many figures and links. It works when it does not
+    // pack the objects, which makes the file a little larger. A mark in the build folder saves the failed run next time.
+    if result.engine == "tectonic" && !result.stopped && !result.ok {
+        let out = build_dir(root)?;
+        let console = lossy(&out.join(format!("{}.console", jobname(main)?)));
+        let mark = out.join(if console.contains("TFM \"bbm") { NO_BBM } else { LOOSE });
+        if console.contains("xdvipdfmx engine had an unrecoverable error") && !mark.exists() {
+            fs::write(&mark, "").map_err(|e| err("cache folder", e))?;
+            let used = calls_biber(&result.log);
+            result = compile_once(root, main, engine, pair.as_deref().filter(|_| used))?;
+            if !result.ok && !out.join(main_pdf(main)?).exists() {
+                let _ = fs::remove_file(&mark); // it did not help
+            }
+        }
+    }
+    result.ms = start.elapsed().as_millis() as u64;
+    Ok(result)
+}
+/// The name of the mark for a paper whose PDF objects must not be packed.
+const LOOSE: &str = "loose-objects";
+/// The same for a paper with the package bbm. Its fonts exist only as METAFONT, which Tectonic cannot run,
+/// so the signs come from dsfont, such as the 1 of an indicator.
+const NO_BBM: &str = "no-bbm";
+fn main_pdf(main: &str) -> Res<String> {
+    Ok(format!("{}.pdf", jobname(main)?))
+}
+fn compile_once(root: &str, main: &str, engine: &str, pair: Option<&Path>) -> Res<CompileResult> {
     let main_path = resolve(root, main)?;
     let main_dir = main_path.parent().ok_or("no parent folder")?;
     let out = build_dir(root)?;
@@ -449,7 +612,33 @@ pub fn compile(root: &str, main: &str, engine: &str) -> Res<CompileResult> {
         cmd.args(["-X", "compile", "--synctex", "--keep-logs", "--keep-intermediates", "--outdir"]).arg(&out);
         cmd.arg("-Z").arg(format!("search-path={}", out.display()));
         // One missing image must not cost the whole PDF. latexmk below does the same with nonstopmode.
-        cmd.args(["-Z", "continue-on-errors"]).arg(file);
+        cmd.args(["-Z", "continue-on-errors"]);
+        if let Some(pair) = pair {
+            use_pair(&mut cmd, pair);
+        }
+        let copy = bbl_copy(&out, &main_path);
+        let _ = fs::remove_file(&copy);
+        let mut head = Vec::new();
+        if out.join(LOOSE).exists() {
+            head.extend(b"\\AtBeginDocument{\\special{dvipdfmx:config C 0x0040}}");
+        }
+        if out.join(NO_BBM).exists() {
+            head.extend(b"\\AtBeginDocument{\\DeclareMathAlphabet{\\mathbbm}{U}{dsrom}{m}{n}}");
+        }
+        if only_bbl(root, &main_path) {
+            // Tectonic always runs BibTeX, which would write an empty list over the one of the paper. latexmk does not.
+            // So a copy of the main document reads the list by itself. It adds no line, so all line numbers stay.
+            head.extend(b"\\AtBeginDocument{\\renewcommand\\bibliography[1]{\\input{\\jobname.bbl}}}");
+            let _ = fs::remove_file(out.join(file).with_extension("bbl"));
+        }
+        if !head.is_empty() {
+            let mut text = head;
+            text.extend(fs::read(&main_path).map_err(|e| err(main, e))?);
+            fs::create_dir_all(copy.parent().unwrap_or(&out)).and_then(|_| fs::write(&copy, text)).map_err(|e| err("cache folder", e))?;
+            cmd.arg("-Z").arg(format!("search-path={}", main_dir.display())).arg(&copy);
+        } else {
+            cmd.arg(file);
+        }
     } else {
         let mode = match engine {
             "pdflatex" => "-pdf",
@@ -464,14 +653,14 @@ pub fn compile(root: &str, main: &str, engine: &str) -> Res<CompileResult> {
         // The build folder comes first, so xr finds a fresh .aux of the other document before an old one.
         cmd.env("TEXINPUTS", os::tex_inputs(&out));
     }
-    let start = Instant::now();
     let job = jobname(main)?;
     let (ok, log) = run_tex(cmd, main_dir, &out, &job)?;
     Ok(CompileResult {
         ok: ok && !log.lines().any(|l| l.starts_with("! ")), // Tectonic then ends with success
         stopped: STOPPED.load(Ordering::SeqCst),
         engine: engine.into(),
-        ms: start.elapsed().as_millis() as u64,
+        ms: 0,
+        needs: None,
         log,
         aux: lossy(&out.join(format!("{job}.aux"))),
     })
@@ -496,6 +685,9 @@ pub(crate) fn compile_text(root: &str, main: &str, engine: &str, tex: &str, out:
         cmd = os::command(find_tectonic().ok_or("Tectonic is not installed yet.")?);
         cmd.args(["-X", "compile", "--reruns", "0", "--keep-logs", "-Z", "continue-on-errors", "--outdir"]).arg(out);
         cmd.arg("-Z").arg(format!("search-path={}", main_dir.display())).arg(&file);
+        if let Some(pair) = biber_pair().filter(|_| jobname(main).is_ok_and(|job| calls_biber(&lossy(&build_dir(root).unwrap_or_default().join(format!("{job}.log")))))) {
+            use_pair(&mut cmd, &pair);
+        }
     } else {
         cmd = os::command(find_tool(engine).ok_or(format!("{engine} not found"))?);
         cmd.arg("-interaction=nonstopmode").arg(format!("-output-directory={}", out.display())).arg(&file);
@@ -509,14 +701,20 @@ pub(crate) fn compile_text(root: &str, main: &str, engine: &str, tex: &str, out:
 
 /// The SyncTeX data of a document, and the project path of every input file in it.
 fn open_synctex(root: &str, main: &str) -> Res<(SyncTex, HashMap<u32, String>)> {
-    let sync = SyncTex::open(&build_dir(root)?.join(format!("{}.synctex.gz", jobname(main)?)))?;
+    let out = build_dir(root)?;
+    let sync = SyncTex::open(&out.join(format!("{}.synctex.gz", jobname(main)?)))?;
     let base = canonical(root).map_err(|e| err(root, e))?;
-    let main_dir = resolve(root, main)?.parent().ok_or("no parent folder")?.to_path_buf();
+    let main_path = resolve(root, main)?;
+    let main_dir = main_path.parent().ok_or("no parent folder")?.to_path_buf();
+    let copy = canonical(bbl_copy(&out, &main_path)).ok();
     let files = sync
         .inputs
         .iter()
         .filter_map(|(tag, name)| {
-            let real = canonical(main_dir.join(name)).ok()?;
+            let mut real = canonical(main_dir.join(name)).ok()?;
+            if Some(&real) == copy.as_ref() {
+                real = canonical(&main_path).ok()?;
+            }
             Some((*tag, os::page_path(real.strip_prefix(&base).ok()?)))
         })
         .collect();
@@ -683,7 +881,7 @@ mod tests {
         assert!(install_tool("../curl").is_err());
     }
 
-    /// Downloads 69 MB. Run it after a version change: cargo test -- --ignored
+    /// Downloads 69 MB. Run it after a version change: cargo test -- --ignored --test-threads=1
     #[test]
     #[ignore]
     fn installs_both_tools_on_a_computer_without_tex() {
@@ -704,7 +902,47 @@ mod tests {
         let place = source_to_pdf(root, "main.tex", "sections/a.tex", 3).unwrap();
         let back = pdf_to_source(root, "main.tex", 1, place.x + 5.0, place.y + place.h / 2.0).unwrap();
         assert_eq!((back.path.as_str(), back.line), ("sections/a.tex", 3));
+        // Tectonic has no fonts for bbm. The file of the author stays as it is.
+        fs::write(dir.path().join("bbm.tex"), "\\documentclass{article}\\usepackage{bbm}\\begin{document}$\\mathbbm{1}_A$\\end{document}\n").unwrap();
+        let r = compile(root, "bbm.tex", "tectonic").unwrap();
+        assert!(r.ok, "{}", r.log);
+        assert!(!fs::read_to_string(dir.path().join("bbm.tex")).unwrap().contains("dsrom"));
         fs::remove_dir_all(build_dir(root).unwrap()).unwrap();
+    }
+
+    /// Downloads Tectonic, Biber and biblatex, about 115 MB.
+    #[test]
+    #[ignore]
+    fn builds_a_paper_that_needs_biber() {
+        let support = tempfile::tempdir().unwrap();
+        std::env::set_var("TEXFARM_SUPPORT", support.path());
+        std::env::set_var("TEXFARM_PATH", if cfg!(windows) { r"C:\Windows\System32" } else { "/usr/bin:/bin" });
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().to_str().unwrap();
+        fs::write(dir.path().join("main.tex"), "\\documentclass{article}\\usepackage[style=authoryear]{biblatex}\\addbibresource{r.bib}\\begin{document}See \\textcite{cow}.\\printbibliography\\end{document}").unwrap();
+        fs::write(dir.path().join("r.bib"), "@book{cow, author={Farmer, Ann}, title={Cows}, publisher={Field}, year={2020}}").unwrap();
+        install_tool("tectonic").unwrap();
+        assert_eq!(compile(root, "main.tex", "tectonic").unwrap().needs.as_deref(), Some("biber"));
+        install_tool("biber").unwrap();
+        for _ in 0..2 {
+            let r = compile(root, "main.tex", "tectonic").unwrap();
+            assert!(r.ok && r.needs.is_none(), "{}", r.log);
+            assert!(!r.log.contains("undefined") && r.log.contains("biblatex.sty"), "{}", r.log);
+        }
+        assert!(lossy(&build_dir(root).unwrap().join("main.bbl")).contains("Farmer"));
+        fs::remove_dir_all(build_dir(root).unwrap()).unwrap();
+    }
+
+    #[test]
+    fn a_new_paper_never_writes_over_something() {
+        let dir = tempfile::tempdir().unwrap();
+        let folder = dir.path().join("cows");
+        let name = folder.to_str().unwrap();
+        assert_eq!(new_paper(name).unwrap(), name);
+        assert!(folder.join("main.tex").is_file() && folder.join("refs.bib").is_file());
+        fs::write(folder.join("main.tex"), "mine").unwrap();
+        assert!(new_paper(name).is_err() && new_paper("cows").is_err() && new_paper(folder.join("main.tex").to_str().unwrap()).is_err());
+        assert_eq!(fs::read_to_string(folder.join("main.tex")).unwrap(), "mine");
     }
 
     /// Needs latexmk.
@@ -725,6 +963,27 @@ mod tests {
         fs::write(dir.path().join("sections/a.tex"), "\\nosuchmacro\n").unwrap();
         let r = compile(root, "main.tex", "pdflatex").unwrap();
         assert!(!r.ok && r.log.contains("Undefined control sequence"));
+        fs::remove_dir_all(build_dir(root).unwrap()).unwrap();
+    }
+    #[test]
+    fn a_paper_with_only_its_bbl_keeps_its_references() {
+        if find_tectonic().is_none() {
+            return;
+        }
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().to_str().unwrap();
+        let bbl = "\\begin{thebibliography}{1}\n\\bibitem{bean} Bean. Rows of corn.\n\\end{thebibliography}\n";
+        fs::write(dir.path().join("main.bbl"), bbl).unwrap();
+        fs::write(dir.path().join("main.tex"), "\\documentclass{article}\n\\begin{document}\nCorn \\cite{bean}.\n\\bibliographystyle{plain}\n\\bibliography{gone}\n\\end{document}\n").unwrap();
+        let r = compile(root, "main.tex", "tectonic").unwrap();
+        assert!(r.ok && r.aux.contains("\\bibcite{bean}{1}"), "{}", r.log);
+        assert_eq!(fs::read_to_string(dir.path().join("main.bbl")).unwrap(), bbl);
+        let place = source_to_pdf(root, "main.tex", "main.tex", 3).unwrap();
+        assert_eq!(pdf_to_source(root, "main.tex", place.page, place.x + 5.0, place.y + place.h / 2.0).unwrap().path, "main.tex");
+        // With its .bib, BibTeX makes the list again.
+        fs::write(dir.path().join("gone.bib"), "@article{bean, author={Bean, B.}, title={Rows}, journal={Farm}, year={2020}}\n").unwrap();
+        let r = compile(root, "main.tex", "tectonic").unwrap();
+        assert!(r.ok && fs::read_to_string(build_dir(root).unwrap().join("main.bbl")).unwrap().contains("Farm"), "{}", r.log);
         fs::remove_dir_all(build_dir(root).unwrap()).unwrap();
     }
 }

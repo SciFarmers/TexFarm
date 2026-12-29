@@ -1,10 +1,11 @@
 import { installTool, toolProgress, toolStatus, type Tool } from "./backend";
 import { h } from "./ui";
 
-/** The two programs that the app downloads by itself on the first start. `mb` is the size of the download. */
-const TOOLS: Record<Tool, { name: string; job: string; mb: number }> = {
+/** The programs that the app downloads by itself. A `later` one comes only when a paper needs it. `mb` is the size of the download. */
+const TOOLS: Record<Tool, { name: string; job: string; mb: number; later?: boolean }> = {
   tectonic: { name: "Tectonic", job: "makes the PDF", mb: 22 },
   pandoc: { name: "Pandoc", job: "makes the Word file", mb: 47 },
+  biber: { name: "Biber", job: "makes the references of this paper", mb: /Mac/.test(navigator.platform) ? 92 : 45, later: true },
 };
 const running = new Map<Tool, Promise<void>>();
 
@@ -80,7 +81,7 @@ export async function need(tool: Tool): Promise<void> {
 /** Get everything that is missing, without a question. */
 export async function setUp() {
   const has = await toolStatus();
-  for (const tool of Object.keys(TOOLS) as Tool[]) if (!has[tool]) install(tool).catch(() => {}); // the panel shows the error
+  for (const tool of Object.keys(TOOLS) as Tool[]) if (!has[tool] && !TOOLS[tool].later) install(tool).catch(() => {}); // the panel shows the error
 }
 // Back online: try again without a click.
 window.addEventListener("online", () => rows.forEach((r, tool) => !r.retry.hidden && void install(tool).catch(() => {})));

@@ -1,7 +1,10 @@
+import { plainFormula } from "./formula";
+import { equationCounter, theorems } from "./numbers";
 import type { BibEntry } from "../latex/project";
 import { parseTable } from "../latex/table";
-import type { Paper } from "./flatten";
-import { braced, environments, groups, replaceCommands, replaceEnvironments, splitOnce, type Command } from "./tex";
+import { expandReferences, type Paper } from "./flatten";
+import { units } from "./units";
+import { braced, environments, groups, replaceCommands, replaceEnvironments, splitOnce, type Command, takeArgument } from "./tex";
 
 /**
  * Turns a paper into plain LaTeX that pandoc reads well, with the numbers of the PDF.
@@ -15,6 +18,8 @@ export interface BuildOutput {
   /** .aux files by name without extension. */
   aux: Record<string, string>;
   bbl: string;
+  /** The text of the PDF. It shows how the class prints citations, which no source beside the paper may tell. */
+  printed?: string;
 }
 export interface Snippet {
   tex: string;
@@ -26,6 +31,8 @@ export interface Snippet {
   what: string;
   /** Leave nothing in the text when it cannot be drawn, because it may be a command that prints nothing. */
   quiet?: boolean;
+  /** The text to print when it cannot be drawn. */
+  text?: string;
 }
 export interface Prepared {
   /** LaTeX for the head of the document that pandoc reads. */
@@ -45,7 +52,7 @@ export const lone = (name: string, options: string) => `\\texfarmimage{${name}}{
 const TABULAR = /^(tabular[xy*]?|longtable|NiceTabular|tblr|longtblr|tabu|longtabu)$/;
 const FLOAT = /^(sideways|wrap|SC|floating)?(figure|table|algorithm|scheme|chart|listing)\*?$/;
 const DRAWN = /^(tikzpicture|pgfpicture|picture|forest|circuitikz|pspicture|algorithmic|algorithm2e|tikzcd|asy|dot2tex|overpic|chemfig|tabbing)\*?$/;
-const MATH = /^(equation|align|gather|multline|eqnarray|alignat|flalign|displaymath)\*?$/;
+export const MATH = /^(equation|align|gather|multline|eqnarray|alignat|flalign|displaymath)\*?$/;
 const PANEL = /\\begin\{(subfigure|subtable|minipage)\}|\\(subfloat|subfigure|subcaptionbox)\b/;
 /** The start of a paragraph marker, at the start of a paragraph. */
 const para = (marker: string, text: string) => (text.trim() ? `\n\n${marker} ${text.trim().replace(/\n\s*\n/g, "\n")}\n\n` : "");
@@ -85,10 +92,16 @@ export function prepare(paper: Paper, build: BuildOutput, bib: (key: string) => 
   for (const m of paper.definitions.matchAll(/\\external(?:cite)?document(?:\[([^\]]*)\])?(?:\[[^\]]*\])?\{([^}]+)\}/g))
     for (const [label, value] of readLabels(build.aux[m[2].split("/").at(-1)!] ?? "")) labels.set((m[1] ?? "") + label, value);
 
-  let { body } = paper;
+  let body = preambleText(paper).replace(/\\(?:footnotetext|tablefootnote)(?![A-Za-z])/g, "\\footnote").replace(/\\(?:begin|end)group(?![A-Za-z])/g, ""); // half of a group stops pandoc
+  body = units(body, `${paper.style}\n${paper.definitions}`, (source, math) => {
+    if (!math) return snippet({ tex: source, width: null, float: "figure", what: source });
+    missing.add(source);
+    return `\\text{${source.replace(/\\[A-Za-z]+|[{}$&#^_%~]/g, " ").trim()}}`;
+  });
   // The reference list may stand in the text itself.
   const own = environments(body, /^thebibliography$/)[0];
-  let references = readReferences(own?.source ?? build.bbl, bib, /\\bibcite\{[^}]*\}\{[^\n]*\\&/.test(aux) ? "\\&" : "and");
+  let references = readReferences(expandReferences(own?.source ?? build.bbl), bib, /\\bibcite\{[^}]*\}\{[^\n]*\\&/.test(aux) ? "\\&" : "and");
+  references = references.map((r) => ({ ...r, text: paper.expand(r.text) }));
   if (!references.length) {
     // A build that failed early leaves no list. The order of the citations then gives the numbers.
     const cited = new Set<string>();
@@ -96,19 +109,34 @@ export function prepare(paper: Paper, build: BuildOutput, bib: (key: string) => 
     references = readReferences([...cited].filter(bib).map((k) => `\\entry{${k}}{`).join("\n"), bib);
   }
   const chapters = /\\chapter\b/.test(body);
-  const cites = readCites(aux, references, bib);
-  const names = citeNames(paper, cites, /\\bibliographystyle\s*\{([^}]+)\}/.exec(`${paper.definitions}\n${body}`)?.[1].trim() ?? "");
+  const cites = readCites(aux, build.bbl, references, bib);
+  // A name in the .aux can hold a command of the class, such as \BIBand.
+  for (const c of cites.values()) for (const k of ["author", "full"] as const) c[k] = paper.expand(c[k]).replace(/\\BIBand\b(?:\s*\{\})?/g, "and").replace(/\s+/g, " ");
+  const names = printedNames(build.printed ?? "", cites, citeNames(paper, cites, /\\bibliographystyle\s*\{([^}]+)\}/.exec(`${paper.definitions}\n${body}`)?.[1].trim() ?? ""));
   const listName = paper.expand(chapters ? "\\bibname" : "\\refname").trim();
   const heading = listName.startsWith("\\") ? (chapters ? "Bibliography" : "References") : listName;
-  const list = () => (references.length ? `\n\n\\${chapters ? "chapter" : "section"}*{${heading}}\n\n${references.map((r, i) => para("BIBPARA", anchor(citeId(i + 1)) + (names ? r.text : `[${i + 1}] ${r.text}`))).join("")}` : "");
+  const list = () => (references.length ? `\n\n\\${chapters ? "chapter" : "section"}*{${heading}}\n\n${references.map((r, i) => para("BIBPARA", anchor(citeId(i + 1)) + (names ? r.text : `[${cites.get(r.key)?.label ?? i + 1}] ${r.text}`))).join("")}` : "");
   body = citations(body, cites, missing, names);
   body = crossReferences(body, labels, missing, paper.definitions);
   body = replaceEnvironments(body, /^thebibliography$/, list);
-  body = body.replace(/\\bibliographystyle\s*\{[^}]+\}\s*/g, "").replace(/\\(?:bibliography\s*\{[^}]+\}|printbibliography(?:\[[^\]]*\])?)/g, list);
+  body = replaceEnvironments(body, /^NiceTabular\*?$/, (e) => e.source.replace(/\\CodeBefore\b[^]*?\\Body\b|\\CodeAfter\b[^]*(?=\\end)/g, ""));
+  body = body.replace(/\\bibliographystyle\s*\{[^}]+\}\s*/g, "").replace(/\\(?:bibliography\s*\{[^}]+\}|input\s*\{[^}]+\.bbl\}|printbibliography(?:\[[^\]]*\])?)/g, list);
   body = frontMatter(body, paper);
   body = wordLists(body, chapters);
   body = sections(body, contents(aux, "toc"), chapters);
-  body = equations(body, labels, snippet);
+  const code = `${paper.style}\n${paper.definitions}`;
+  const claims = theorems(body, code, chapters, (label) => labels.get(label)?.number, build.printed ?? "", paper.expand);
+  // A brace in front of rows, which the package empheq sets.
+  claims.body = replaceEnvironments(claims.body, /^empheq$/, (e) => {
+    const at = /^\s*\[\s*left\s*=\s*/.exec(e.body);
+    const [left, next] = at ? takeArgument(e.body, at[0].length) : [null, 0];
+    const rows = left === null ? null : /^[^\]]*\]\s*\{\w+\*?\}([^]*)$/.exec(e.body.slice(next))?.[1];
+    if (rows == null) return e.source;
+    return `\\begin{equation}${left!.replace(/\\empheql?(brace|brack|vert)/g, (_, b) => ({ brace: "\\left\\{", brack: "\\left[", vert: "\\left|" })[b as string]!)}\\begin{aligned}${rows}\\end{aligned}\\right.\\end{equation}`;
+  });
+  // Signs around an environment say the same twice, and TeX lets some of them pass.
+  claims.body = claims.body.replace(/(?:\$\$|\\\[)(\s*\\begin\{(equation|align|gather|multline|eqnarray)\*?\}(?:(?!\$\$|\\\])[^])*?\\end\{\2\*?\}\s*)(?:\$\$|\\\])/g, "$1");
+  body = equations(claims.body, labels, snippet, equationCounter(claims.body, code, chapters, build.printed ?? ""));
 
   // ---- Floats, tables and drawings ----
   const counted: Record<string, number> = {};
@@ -154,8 +182,10 @@ export function prepare(paper: Paper, build: BuildOutput, bib: (key: string) => 
       return "";
     });
     const label = /\\label\{([^}]+)\}/.exec(`${caption ?? ""}${rest}`)?.[1];
+    // A label before the caption holds the number of the section, also in the PDF.
+    const early = !!label && inner.indexOf(`\\label{${label}}`) < inner.search(/\\caption(?:of)?\s*[[{*]/);
     const clean = (t: string) => t.replace(/\\label\{[^}]+\}/g, "").trim();
-    const title = caption === null ? "" : free ? clean(caption) : numbered(kind, label, clean(caption), [...inner.matchAll(/\\label\{([^}]+)\}/g)].map((m) => m[1]));
+    const title = caption === null ? "" : free ? clean(caption) : numbered(kind, early ? undefined : label, clean(caption), [...inner.matchAll(/\\label\{([^}]+)\}/g)].map((m) => m[1]));
     const content = clean(rest.replace(/\0(\d+)\0/g, (_, n) => panels[Number(n)]));
 
     const tables = environments(content, TABULAR);
@@ -216,18 +246,30 @@ export function prepare(paper: Paper, build: BuildOutput, bib: (key: string) => 
   });
   // \tikz in a line of text, with a group or up to its semicolon.
   body = body.replace(/\\tikz\b\s*(?:\[[^\]]*\])?\s*(?:\{(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*\}|[^;{]*(?:\{[^{}]*\}[^;{]*)*;)/g, (all) => snippet({ tex: all, width: null, float: "figure", what: "a drawing in a line" }));
+  // The caption of a listing is one of its options.
+  body = body.replace(/\x03\d+\x03/g, (all) => {
+    const options = /^\\begin\{lstlisting\}\s*(?=\[)/.exec(paper.restore(all));
+    if (!options) return all;
+    const text = paper.restore(all).slice(options[0].length);
+    const at = /(?:^\[|,)\s*(?:caption|title)\s*=\s*/.exec(text.split("\n\n")[0].slice(0, 2000));
+    if (!at) return all;
+    const from = at.index + at[0].length;
+    const caption = text[from] === "{" ? braced(text, from)[0] : /^[^,\]]*/.exec(text.slice(from))![0];
+    const label = /[[,]\s*label\s*=\s*\{?([^,\]}]+)/.exec(text.slice(0, 2000))?.[1].trim();
+    return `${para("CAPTIONPARA", numbered("listing", label, caption.replace(/^\[[^\]]*\]/, "").replace(/\s+/g, " ").trim()))}${all}`;
+  });
   // Drawings that are not LaTeX sources, such as a .pgf file.
   body = body.replace(/\\(?:input|include|import)\s*\{([^}]+)\}/g, (all, name) => snippet({ tex: all, width: null, float: "figure", what: name }));
 
   for (const s of snippets) [s.tex, s.what] = [paper.restore(plainLinks(s.tex)), plainLinks(s.what)];
   body = paper.restore(resolveLinks(tidy(body)));
-  return { head: head(paper.definitions), body, images, snippets, missing: [...missing] };
+  return { head: `${head(paper.definitions)}\n${claims.head}`, body, images, snippets, missing: [...missing] };
 }
 
 /** Definitions that pandoc understands and that the text may still need. */
 function head(definitions: string): string {
   const keep: string[] = [];
-  for (const m of definitions.matchAll(/\\(newtheorem|DeclareMathOperator)\*?/g)) {
+  for (const m of definitions.matchAll(/\\(DeclareMathOperator)\*?/g)) {
     const found = /^\s*(?:\{[^{}]*\}\s*(?:\[[^\]]*\])?\s*\{(?:[^{}]|\{[^{}]*\})*\}(?:\[[^\]]*\])?)/.exec(definitions.slice(m.index + m[0].length));
     if (found) keep.push(m[0] + found[0]);
   }
@@ -291,7 +333,7 @@ function readReferences(bbl: string, bib: (key: string) => BibEntry | undefined,
         const [all, , key] = /^(\[(?:[^[\]]|\[[^\]]*\])*\])?\s*\{([^}]+)\}/.exec(item) ?? ["", "", ""];
         const text = item
           .slice(all.length)
-          .replace(/\{\\natexlab\{(\w*)\}\}/g, "$1")
+          .replace(/\{\\natexlab\{(\w*)\}\}|\\natexlab\{(\w*)\}/g, "$1$2")
           .replace(/\\penalty0\s?/g, "")
           .replaceAll("\\newblock", " ")
           .replace(/\\(?:urlprefix|urlstyle\{[^}]*\})/g, "")
@@ -304,21 +346,26 @@ function readReferences(bbl: string, bib: (key: string) => BibEntry | undefined,
     if (!e) return { key, text: key };
     const safe = (t: string) => t.replace(/([&%#_])/g, "\\$1");
     const names = e.author.split(/\s+and\s+/).filter(Boolean).join("; ");
-    const where = [e.journal && `\\emph{${safe(e.journal)}}`, e.year].filter(Boolean).join(", ");
-    const doi = e.doi && `doi: \\href{https://doi.org/${e.doi}}{${safe(e.doi)}}`;
+    const { volume = "", number = "", pages = "", publisher = "", url = "", eprint = "" } = e.more ?? {};
+    const issue = `${volume}${number && `(${number})`}`;
+    const where = [e.journal && `\\emph{${safe(e.journal)}}`, safe(issue), pages && safe(pages.replace(/\s*-+\s*/g, "–")), safe(publisher), e.year].filter(Boolean).join(", ");
+    const arxiv = /^\d{4}\.\d{4,5}|^[a-z-]+\/\d{7}/.test(eprint);
+    const doi = e.doi ? `doi: \\href{https://doi.org/${e.doi}}{${safe(e.doi)}}` : arxiv ? `\\href{https://arxiv.org/abs/${eprint}}{arXiv:${safe(eprint)}}` : url && `\\url{${url}}`;
     return { key, text: `${[safe(names), safe(e.title), where, doi].filter(Boolean).map((t) => t!.replace(/\.$/, "")).join(". ")}.` };
   });
 }
 
 interface Cite {
   number: number;
+  /** What stands in the brackets: the number, or a label such as Knu84. */
+  label?: string;
   author: string;
   year: string;
   /** All the names, for \citet*. */
   full: string;
 }
 /** Numbers come from \bibcite. A style with names instead of numbers gets the order of the reference list. */
-function readCites(aux: string, references: Reference[], bib: (key: string) => BibEntry | undefined): Map<string, Cite> {
+function readCites(aux: string, bbl: string, references: Reference[], bib: (key: string) => BibEntry | undefined): Map<string, Cite> {
   const cites = new Map<string, Cite>();
   references.forEach((r, i) => {
     const e = bib(r.key);
@@ -331,8 +378,17 @@ function readCites(aux: string, references: Reference[], bib: (key: string) => B
     const parts = groups(value);
     const printed = parts[0] ?? value;
     const number = /^\d+$/.test(printed) ? Number(printed) : cites.get(m[1])?.number;
+    // Without a package for citations, \\bibitem[Bo(2021)] prints just that.
+    const own = /^\{|^\d+$/.test(value) ? "" : value.replace(/[{}]/g, "").trim();
     const clean = (t = "") => t.replace(/^\{([^]*)\}$/, "$1").replace(/\{\\natexlab\{(\w*)\}\}/g, "$1").replace(/\\ /g, " ").trim();
-    if (number) cites.set(m[1], { number, year: clean(parts[1]).replace(/\\[A-Za-z]+\s*|[{}]/g, ""), author: clean(parts[2]), full: clean(parts[3]) || clean(parts[2]) });
+    if (number) cites.set(m[1], { ...(own && { label: own }), ...(/^[\p{L}+]{1,6}\d{2}[a-z]?$/u.test(clean(printed)) && { label: clean(printed) }), number, year: clean(parts[1]).replace(/\\[A-Za-z]+\s*|[{}]/g, ""), author: clean(parts[2]), full: clean(parts[3]) || clean(parts[2]) });
+  }
+  // biblatex keeps its labels in the .bbl file.
+  for (const entry of bbl.split(/\\entry(?=\{)/).slice(1)) {
+    const cite = cites.get(braced(entry, 0)[0]);
+    const alpha = /\\field\{labelalpha\}\{([^{}]+)\}/.exec(entry)?.[1];
+    const extra = Number(/\\field\{extraalpha\}\{(\d+)\}/.exec(entry)?.[1] ?? 0);
+    if (cite && alpha) cite.label = alpha + (extra ? String.fromCharCode(96 + extra) : "");
   }
   return cites;
 }
@@ -383,6 +439,38 @@ function citeNames(paper: Paper, cites: Map<string, Cite>, style: string): CiteN
   return numbers ? null : out;
 }
 
+/** The style of the citations in the PDF, or `guess` when the PDF does not tell. */
+function printedNames(printed: string, cites: Map<string, Cite>, guess: CiteNames | null): CiteNames | null {
+  const text = printed.normalize("NFKC").replace(/-\s*\n\s*/g, "").replace(/\s+/g, " ");
+  const count: Record<string, number> = {};
+  const add = (what: string) => (count[what] = (count[what] ?? 0) + 1);
+  let asked = 0;
+  let seen = 0;
+  for (const c of cites.values()) {
+    const author = c.author.replace(/\\[A-Za-z]+\s*|[{}~\\]/g, (m) => (m === "~" ? " " : "")).trim();
+    if (!/^[\p{L}][\p{L}\s.&'-]*$/u.test(author) || !/^\d{4}/.test(c.year)) continue; // an accent as a command, which the PDF writes in its own way
+    asked++;
+    const at = new RegExp(`${author.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/ /g, "\\s?")}(,?) ?([([]?)${c.year.slice(0, 4)}[a-z]?([,;)\\]]?)(?= ?(\\p{Lu})?)`, "gu");
+    let here = false;
+    for (const [, comma, open, after, next] of text.matchAll(at)) {
+      here = true;
+      if (open) add(open);
+      else add(comma ? "comma" : "bare");
+      if (/[)\]]/.test(after)) add(after);
+      else if (after && next) add(after);
+    }
+    if (here) seen++;
+  }
+  if (asked < 3) return guess;
+  if (seen < asked * 0.3) return seen ? guess : null;
+  const more = (a: string, b: string) => (count[a] ?? 0) > (count[b] ?? 0);
+  const out: CiteNames = guess ?? { open: "(", close: ")", cite: "t", comma: ",", between: ";" };
+  if (count["("] || count[")"] || count["["] || count["]"]) [out.open, out.close] = (count["["] ?? 0) + (count["]"] ?? 0) > (count["("] ?? 0) + (count[")"] ?? 0) ? ["[", "]"] : ["(", ")"];
+  if (count.comma || count.bare) out.comma = more("comma", "bare") ? "," : "";
+  if (count[";"] || count[","]) out.between = more(",", ";") ? "," : ";";
+  return out;
+}
+
 /** Citations as the paper prints them: [1, 3--5], or (Ada, 2020; Bell, 2021) with `names`. */
 function citations(body: string, cites: Map<string, Cite>, missing: Set<string>, names: CiteNames | null): string {
   body = replaceCommands(body, /^nocite$/, () => "");
@@ -399,8 +487,9 @@ function citations(body: string, cites: Map<string, Cite>, missing: Set<string>,
     if (command === "citeyearpar") return `\0${names?.open ?? "("}${found.map((x) => link(citeId(x.number), x.year)).join(", ")}${names?.close ?? ")"}`;
     if (command.startsWith("citeyear")) return found.map((x) => link(citeId(x.number), x.year)).join(", ");
     const numbers = [...new Set(found.map((x) => x.number))].sort((a, b) => a - b);
-    const parts: string[] = [];
-    for (let i = 0, j; i < numbers.length; i = j + 1) {
+    const labelled = found.some((x) => x.label);
+    const parts: string[] = labelled ? [...new Set(found)].map((x) => link(citeId(x.number), x.label ?? String(x.number))) : [];
+    if (!labelled)     for (let i = 0, j; i < numbers.length; i = j + 1) {
       for (j = i; numbers[j + 1] === numbers[j] + 1; ) j++;
       const one = (n: number) => link(citeId(n), String(n));
       parts.push(j - i >= 2 ? `${one(numbers[i])}--${one(numbers[j])}` : numbers.slice(i, j + 1).map(one).join(", "));
@@ -460,6 +549,16 @@ function crossReferences(body: string, labels: Map<string, Label>, missing: Set<
   });
 }
 
+/** The body with the abstract and the keywords that some classes take before \begin{document} and print with the title. */
+function preambleText({ body, definitions, expand }: Paper): string {
+  const found: string[] = [];
+  replaceCommands(definitions, /^(abstract|keywords?)$/, (c) => (found.push(`\\${c.name === "abstract" ? "abstract" : "keywords"}{${c.args[0]}}`), null));
+  replaceEnvironments(definitions, /^(abstract|keywords?)$/, (e) => (found.push(e.source), ""));
+  if (!found.length) return body;
+  const text = `\n\n${expand(found.join("\n\n"))}\n\n`;
+  return /\\maketitle\b/.test(body) ? body.replace(/\\maketitle\b/, (m) => m + text) : text + body;
+}
+
 function frontMatter(body: string, paper: Paper): string {
   // Some classes take the title in the text and not in the preamble.
   const source = `${paper.definitions}\n${body}`;
@@ -468,31 +567,69 @@ function frontMatter(body: string, paper: Paper): string {
     replaceCommands(source, names, (c) => (out.push({ mark: c.options[0] ?? "", text: paper.expand(c.args[0]) }), null));
     return out;
   };
+  // \thanks holds an address or a mail. It stands under the names, with the mark of its author.
+  const notes: string[] = [];
+  const MARKS = ["*", "†", "‡", "§", "¶", "‖"];
+  // Elsevier keeps the texts apart: \\fnref{one} in the name, and \\fntext[one]{..} behind it.
+  const apart = new Map<string, string>();
+  replaceCommands(source, /^(cortext|fntext|tnotetext)$/, (c) => (c.options[0] && apart.set(c.options[0].trim(), paper.expand(c.args[0])), null));
+  const noted = (t: string): string => replaceCommands(t, /^(thanks|footnote|corref|fnref|tnoteref)$/, (c) => {
+    if (/ref$/.test(c.name)) return c.args[0].split(",").map((k) => (apart.has(k.trim()) ? noted(`\\thanks{${apart.get(k.trim())}}`) : "")).join("");
+    const text = c.args[0].replace(/\s+/g, " ").trim();
+    if (!text) return "";
+    const n = notes.includes(text) ? notes.indexOf(text) : notes.push(text) - 1;
+    return `\\textsuperscript{${MARKS[n % MARKS.length].repeat(1 + Math.floor(n / MARKS.length))}}`;
+  });
   const plain = (t: string) => replaceCommands(t, /^(thanks|footnote|corref|fnref|orcidlink|orcidID|inst|label)$/, () => "").replace(/\\\\(\[[^\]]*\])?/g, ", ").replace(/\s+/g, " ").trim();
-  const title = plain((all(/^title$/)[0]?.text ?? "").replace(/\\\\(\[[^\]]*\])?/g, " "));
+  const title = plain(noted(all(/^title$/)[0]?.text ?? "").replace(/\\\\(\[[^\]]*\])?/g, " "));
   const sup = (mark: string) => (/^[\w,*\s\\$^{}†‡-]{1,12}$/.test(mark) && mark ? `\\textsuperscript{${mark.replace(/[$^{}]/g, "")}}` : "");
   // \\author{Name \\\\ Place \\and Name \\\\ Place}: the first line is the name.
   const places: string[] = [];
+  // IEEE puts names and places into blocks of their own, joined by marks.
+  const blocks = (t: string) => {
+    const marked = replaceCommands(t, /^IEEEauthorrefmark$/, (c) => `\\textsuperscript{${c.args[0]}}`);
+    if (!/\\IEEEauthorblock[NA]/.test(marked)) return marked;
+    const people: string[] = [];
+    replaceCommands(marked, /^IEEEauthorblock[NA]$/, (c) => {
+      const text = c.args[0].replace(/\\\\(\[[^\]]*\])?/g, c.name.endsWith("N") ? " " : ", ").replace(/\s+/g, " ").trim();
+      if (c.name.endsWith("N")) people.push(text.replace(/,$/, ""));
+      else if (text && !places.includes(plain(text))) places.push(...text.split(/,\s*(?=\\textsuperscript)/).map(plain));
+      return null;
+    });
+    return people.join(" \\and ");
+  };
   const names = all(/^author$/)
-    .flatMap((a) => a.text.split(/\\and\b|\\And\b|\\AND\b/).map((n) => {
+    .flatMap((a) => noted(blocks(a.text)).split(/\\and\b|\\And\b|\\AND\b/).map((n) => {
       const [name, ...lines] = n.split(/\\\\(?:\[[^\]]*\])?/).map(plain).filter(Boolean);
       const place = lines.join(", ");
       if (place && !places.includes(place)) places.push(place);
-      return (name ?? "") + sup(a.mark);
+      // The place comes before the notes: Ada a,*
+      const [, person, marks] = /^([^]*?)((?:\\textsuperscript\{[*†‡§¶‖]+\})*)$/.exec((name ?? "").replace(/^and\s+|,$/g, ""))!;
+      return person + sup(a.mark) + (sup(a.mark) && marks ? "\\textsuperscript{,}" : "") + marks;
     }))
     .filter((n) => n.trim());
   const authors = names.length === 2 ? names.join(" and ") : names.length > 1 ? `${names.slice(0, -1).join(", ")}, and ${names.at(-1)}` : (names[0] ?? "");
-  const affiliations = all(/^(affil|affiliation|address|institute)$/).map((a) => para("AFFILPARA", sup(a.mark) + plain(a.text)));
-  const front = titlePage(paper, source, title, authors) ?? `${para("TITLEPARA", title)}${para("AUTHORPARA", authors)}${affiliations.join("")}${places.map((x) => para("AFFILPARA", x)).join("")}`;
+  // Some papers write the addresses into \date. A date alone comes from the build and says little.
+  const date = all(/^date$/)[0]?.text.replace(/\\(small|footnotesize|normalsize|large|today)\b/g, "") ?? "";
+  const written = date.length > 60 ? date.split(/\\\\(?:\s*\[[^\]]*\])?/).map(plain).filter(Boolean) : [];
+  const mails = [...new Set(all(/^(email|emailAdd|ead)$/).map((m) => plain(m.text)).filter((m) => m.includes("@")))];
+  const contact = [...all(/^correspondingauthor$/).map((c) => `Corresponding author: ${plain(c.text)}`), ...new Set(all(/^equalcont$/).map((c) => plain(c.text))), ...all(/^subjclass$/).map((c) => `${c.mark || "2020"} Mathematics Subject Classification. ${plain(c.text)}`)];
+  const affiliations = all(/^(affil|affiliations?|address|institute)$/).map((a) => para("AFFILPARA", sup(a.mark) + plain(a.text)));
+  const front = titlePage(paper, source, title, authors) ?? `${para("TITLEPARA", title)}${para("AUTHORPARA", authors)}${affiliations.join("")}${places.map((x) => para("AFFILPARA", x)).join("")}${notes.map((n, i) => para("AFFILPARA", `\\textsuperscript{${MARKS[i % MARKS.length].repeat(1 + Math.floor(i / MARKS.length))}}${plain(n)}`)).join("")}${[...written, ...contact].map((x) => para("AFFILPARA", x)).join("")}${mails.length ? para("AFFILPARA", `Email: ${mails.join(", ")}`) : ""}`;
+  const inText = /\\title\s*[[{]/.test(body);
   body = replaceCommands(body, /^(twocolumn|onecolumn)$/, (c) => `${c.options[0] ?? ""}\n\n`, 0);
-  body = replaceCommands(body, /^(title|author|affil|affiliation|address|institute|date|ead|email|cortext|fntext)$/, () => "");
-  body = /\\maketitle\b|\\begin\{frontmatter\}/.test(body) ? body.replace(/\\maketitle\b|\\begin\{frontmatter\}/, () => front).replace(/\\maketitle\b/g, "") : body;
+  body = replaceCommands(body, /^(title|author|affil|affiliations?|address|institute|date|ead|email|emailAdd|cortext|fntext|correspondingauthor|equalcont|subjclass)$/, () => "");
+  // Some classes print the title without \maketitle, and others want the abstract before it. The title comes first in both.
+  if (/\\maketitle\b|\\begin\{frontmatter\}/.test(body) || (title && inText)) {
+    const start = body.search(/\\maketitle\b|\\begin\{frontmatter\}|\\begin\{abstract\}|\\(?:abstract|keywords)\s*\{/);
+    body = (start < 0 ? front + body : body.slice(0, start) + front + body.slice(start)).replace(/\\maketitle\b|\\begin\{frontmatter\}/g, "");
+  }
   body = replaceCommands(body, /^keywords$/, (c) => `\n\n\\textbf{Keywords:} ${c.args[0]}\n\n`);
   body = replaceEnvironments(body, /^(keyword|keywords|IEEEkeywords)$/, (e) => `\n\n\\textbf{Keywords:} ${e.body.replace(/\s*\\sep\b\s*/g, ", ")}\n\n`);
   // The abstract also may be a command.
   body = replaceCommands(body, /^abstract$/, (c) => `\\begin{abstract}${c.args[0]}\\end{abstract}`);
   return replaceEnvironments(body, /^abstract$/, (e) => {
-    const paragraphs = e.body.split(/\n\s*\n/).map((p) => p.replace(/\\noindent\b\s*|\\vspace\*?\{[^}]*\}/g, "")).filter((p) => p.trim());
+    const paragraphs = e.body.split(/\n\s*\n/).map((p) => p.replace(TEX_SKIP, " ").replace(/\\noindent\b\s*|\\vspace\*?\{[^}]*\}/g, "")).filter((p) => p.trim());
     return `${para("ABSTRACTTITLE", "Abstract")}${paragraphs.map((p) => para("ABSTRACTPARA", p)).join("")}`;
   });
 }
@@ -555,17 +692,26 @@ function sections(body: string, toc: Record<string, string[]>, chapters: boolean
 }
 
 /** Put the printed number at the end of its line, because Word does not number equations. */
-function equations(body: string, labels: Map<string, Label>, snippet: (s: Snippet) => string): string {
+function equations(body: string, labels: Map<string, Label>, snippet: (s: Snippet) => string, count: (at: number, given?: string) => string | null): string {
   return replaceEnvironments(body, MATH, (e) => {
     if (/\\begin\{tikz/.test(e.body)) return `\n\n${snippet({ tex: `$\\displaystyle ${e.body.replace(/\\label\{[^}]*\}/g, "")}$`, width: null, float: "figure", what: "an equation" })}\n\n`;
     const targets = [...e.body.matchAll(/\\label\{([^}]+)\}/g)].map((m) => anchor(labelId(m[1]))).join("");
     const end = (row: string) => {
       const numbers: string[] = [];
+      const tagged = /\\tag\b/.test(row);
       row = replaceCommands(row, /^(label|tag)$/, (c) => {
         const n = c.name.startsWith("tag") ? c.args[0] : labels.get(c.args[0])?.number;
         if (n) numbers.push(n);
         return "";
-      }).replace(/\\(nonumber|notag)\b/g, "");
+      });
+      // A row without a label has a number too.
+      const silent = /\\(nonumber|notag)\b/.test(row) || e.env.endsWith("*") || e.env === "displaymath" || !row.replace(/\\hline|\s/g, "");
+      if (numbers.length && !tagged) count(e.from, numbers[0]);
+      else if (!silent && !numbers.length) {
+        const n = count(e.from);
+        if (n) numbers.push(n);
+      }
+      row = row.replace(/\\(nonumber|notag)\b/g, "");
       return numbers.length ? `${row.trimEnd()} \\qquad (${numbers[0]})\n` : row;
     };
     if (/^(equation|multline|displaymath)/.test(e.env)) return `${targets}\\begin{${e.env}}${end(e.body)}\\end{${e.env}}`;
@@ -650,8 +796,10 @@ const SILENT: [RegExp, number][] = [
   [/^addcontentsline$/, 3],
   [/^(vspace|hspace|vskip|pagestyle|thispagestyle|linespread|enlargethispage|phantom|hphantom|vphantom|markright|label|bibliographystyle|hypersetup|pagenumbering|captionsetup|graphicspath|pdfbookmark|index|FloatBarrier|color|pagecolor)$/, 1],
 ];
+/** \vskip0.6cm and its kind have no braces. When the word after one moves up to it, pandoc drops all the text before that place. */
+const TEX_SKIP = /\\(?:[vh]skip|kern)(?![A-Za-z])\s*[-+]?\s*(?:[\d.]+\s*(?:true\s*)?(?:pt|em|ex|cm|mm|in|bp|sp|pc|dd|cc|mu)|[\d.]*\\[A-Za-z]+)(?:\s*(?:plus|minus)\s*[-\d.]+\s*(?:fil+|pt|em|ex|cm|mm|in|bp|sp|pc|dd|cc|mu))*/g;
 const SILENT_WORDS = /\\(noindent|centering|scriptsize|footnotesize|small|normalsize|raggedright|nolinenumbers|linenumbers|appendix|FloatBarrier|tableofcontents|listoffigures|listoftables|doublespacing|onehalfspacing|singlespacing|sloppy|fussy|frontmatter|mainmatter|backmatter|balance|protect|selectfont|vfill|flushbottom|raggedbottom|newline|smallskip|medskip|bigskip|makeatletter|makeatother|printindex|leavevmode|phantomsection|makenomenclature)\b[ \t]*/g;
-const SILENT_ENVS = /\\(?:begin|end)\{(?:singlespace|doublespace|onehalfspace|spacing|landscape|sloppypar|linenumbers|frontmatter|center|flushleft|flushright|small|footnotesize|widetext|adjustwidth|threeparttable|adjustbox)\*?\}(?:\{[^{}]*\})*/g;
+const SILENT_ENVS = /\\(?:begin|end)\{(?:singlespace|doublespace|onehalfspace|spacing|landscape|sloppypar|linenumbers|frontmatter|center|flushleft|flushright|small|footnotesize|widetext|adjustwidth|threeparttable|adjustbox|refsection|refsegment|subequations)\*?\}(?:\{[^{}]*\})*/g;
 
 function tidy(body: string): string {
   const hidden: string[] = [];
@@ -659,7 +807,7 @@ function tidy(body: string): string {
   body = body.replace(/\\(clearpage|cleardoublepage|newpage|pagebreak)\b(\[\d\])?/g, "\n\nPAGEBREAK\n\n");
   body = replaceCommands(body, /^label$/, (c) => anchor(labelId(c.args[0])));
   for (const [names, n] of SILENT) body = replaceCommands(body, names, () => "", n);
-  body = body.replace(SILENT_WORDS, "").replace(SILENT_ENVS, "\n\n");
+  body = body.replace(TEX_SKIP, " ").replace(SILENT_WORDS, "").replace(SILENT_ENVS, "\n\n");
   body = replaceCommands(body, /^(makecell|mbox|hbox|uline|textnormal|rotatebox)$/, (c) => (c.name === "rotatebox" ? null : c.args[0].replace(/\\\\/g, " ")));
   // The title of a coloured box stands in its options.
   body = body.replace(/(\\begin\{[A-Za-z]+\})\s*\[((?:[^\[\]{}]|\{(?:[^{}]|\{[^{}]*\})*\})*title\s*=(?:[^\[\]{}]|\{(?:[^{}]|\{[^{}]*\})*\})*)\]/g, (_, begin, options) => {
@@ -678,12 +826,45 @@ function tidy(body: string): string {
   body = replaceCommands(body, /^ce$/, (c) => (/^[\w()+\-^{} ]+$/.test(c.args[0]) ? c.args[0].replace(/\^\{?([\d+-]+)\}?|(?<=[A-Za-z)])(\d+)|(?<=[A-Za-z\d)])([+-])(?=\s|$)/g, (_, up, down, sign) => (down ? `\\textsubscript{${down}}` : `\\textsuperscript{${(up ?? sign).replace("-", "−")}}`)) : null));
   body = replaceCommands(body, /^ding$/, (c) => ({ 51: "✓", 52: "✔", 53: "✕", 55: "✗", 56: "✘", 72: "★", 73: "✩" })[c.args[0]] ?? null);
   body = replaceCommands(body, /^nolinkurl$/, (c) => `\\texttt{${c.args[0].replace(/(?<!\\)_/g, "\\_")}}`);
-  body = replaceEnvironments(body, MATH, (e) => hide(e.source));
-  body = body.replace(/\\\[[^]*?\\\]|(?<!\\)\$\$[^]*?\$\$/g, hide);
-  body = body.replace(/\\\(([^]*?)\\\)/g, (_, m) => `$${m}$`).replace(/(?<!\\)\$((?:[^$\\]|\\[^])+)\$/g, (_, m) => mathToText(plainLinks(m)));
+  body = replaceEnvironments(body, MATH, (e) => hide(plainFormula(e.source)));
+  body = inlineMath(body, (m) => mathToText(plainLinks(plainFormula(m))), (m) => hide(plainFormula(m)));
+  body = replaceCommands(body, /^ensuremath$/, (c) => mathToText(plainFormula(c.args[0])));
   body = body.replace(/\\q?quad\b\s*/g, " ");
   while (body.includes("\0")) body = body.replace(/\0(\d+)\0/g, (_, n) => hidden[Number(n)]);
   return body.replace(/\n[ \t]*\n\s*/g, "\n\n");
+}
+
+/**
+ * Mathematics in a line, as $..$ or \(..\), and with `display` also $$..$$ and \[..\].
+ * It reads from the left as TeX does, because in $a$$b$ the two signs in the middle are no display.
+ */
+export function inlineMath(text: string, fn: (source: string) => string, display?: (source: string) => string): string {
+  let out = "";
+  let at = 0;
+  for (let i = 0; i < text.length; i++) {
+    const open = ["\\(", "\\[", "$$", "$"].find((o) => text.startsWith(o, i));
+    if (!open) {
+      if (text[i] === "\\") i++;
+      continue;
+    }
+    const close = { "\\(": "\\)", "\\[": "\\]", $$: "$$", $: "$" }[open]!;
+    const from = i + open.length;
+    let depth = 0;
+    let end = from;
+    for (; end < text.length; end++) {
+      if (depth === 0 && text.startsWith(close, end)) break;
+      if (text[end] === "\\") end++;
+      else if (text[end] === "{") depth++;
+      else if (text[end] === "}" && --depth < 0) break;
+    }
+    // A sign that stays alone is left as it is.
+    if (end >= text.length || depth < 0 || end === from) continue;
+    const inner = text.slice(from, end);
+    out += text.slice(at, i) + (open === "$$" || open === "\\[" ? (display ? display(open + inner + close) : open + inner + close) : fn(inner));
+    at = end + close.length;
+    i = at - 1;
+  }
+  return out + text.slice(at);
 }
 
 const SYMBOLS: Record<string, string> = {

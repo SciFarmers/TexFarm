@@ -7,7 +7,7 @@ import { parseLog, type Issue } from "./latex/log";
 import { outline, ProjectIndex } from "./latex/project";
 import { wrapColumn } from "./latex/reflow";
 import { parseCsv } from "./latex/table";
-import { PdfPane, drawPages, renderFirstPage, renderPages } from "./pdf";
+import { PdfPane, drawPages, readText, renderFirstPage, renderPages } from "./pdf";
 import { Assistant } from "./assistant";
 import { citeCard, closeCard, figureCard, labelCard, labelTitle, menu, scholarUrl, type Spot } from "./quick";
 import type { Target } from "./latex/target";
@@ -16,7 +16,8 @@ import { version } from "../package.json";
 import { showAbout } from "./about";
 import { remember, StartScreen } from "./start";
 import { lookForUpdate, updateButton, watchForUpdates } from "./update";
-import { ask, folderName, h, isMac, smooth, splitter, toast, withCommand } from "./ui";
+import { ask, folderName, h, isMac, smooth, splitter, toast, withCommand, keyNames } from "./ui";
+import type { Comparison, Gap } from "./word/compare";
 import { exportWord } from "./word/export";
 
 const BUILD_FILES = /\.(aux|log|bbl|blg|out|toc|lof|lot|fls|fdb_latexmk|synctex\.gz|spl|xdv|nav|snm)$/;
@@ -81,7 +82,7 @@ const pdfView = h("div", { class: "pdf-scroll", tabindex: "0", "aria-label": "PD
 const pdfEmpty = h("div", { class: "empty" }, "The PDF shows up here after the first compile.");
 const getting = h("div", { class: "getting", role: "status", hidden: true });
 const pageLabel = h("span", { class: "pages" });
-const modeBtns = (["code", "visual"] as const).map((m) => btn(m === "code" ? "Source" : "Rich", `${m === "code" ? "LaTeX source" : "Formatted text"} (⌘E)`, () => setMode(m)));
+const modeBtns = (["code", "visual"] as const).map((m) => btn(m === "code" ? "Source" : "Visual", `${m === "code" ? "LaTeX source" : "Headings, math, figures and tables as they look"} (⌘E)`, () => setMode(m)));
 const reflowBtn = btn("", "Show hard-wrapped paragraphs as flowing text. The file does not change.", () => setReflow(!editor.reflowOn));
 const sectionPick = h(
   "select",
@@ -98,12 +99,12 @@ const sidebar = h(
   h("div", { class: "bar" }, h("strong", {}, "Outline")),
   outlineBox,
 );
-/** How Rich mode lays out the text. It is a matter of taste on the screen and never changes the file. */
+/** How Visual mode lays out the text. It is a matter of taste on the screen and never changes the file. */
 const ALIGN = { left: "M1 2h14M1 6h9M1 10h14M1 14h7", center: "M1 2h14M4 6h8M1 10h14M5 14h6", justify: "M1 2h14M1 6h14M1 10h14M1 14h14" } as const;
 type Align = keyof typeof ALIGN;
 const alignBtns = (Object.keys(ALIGN) as Align[]).map((a) => {
   const label = { left: "Align left", center: "Center", justify: "Justify" }[a];
-  const b = btn("", `${label}, in Rich mode only. The file and the PDF do not change.`, () => setAlign(a));
+  const b = btn("", `${label}, in Visual mode only. The file and the PDF do not change.`, () => setAlign(a));
   b.setAttribute("aria-label", label);
   b.dataset.align = a;
   b.innerHTML = `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="${ALIGN[a]}"/></svg>`;
@@ -151,6 +152,7 @@ const setBuild = (state: "" | "busy" | "good" | "bad", text: string) => {
   buildLabel.dataset.state = state;
   buildLabel.textContent = text;
 };
+const zoomLabel = btn("100%", "Back to normal size (⌘0)", () => zoomApp(0));
 const bottom = h(
   "footer",
   { class: "bottom" },
@@ -165,6 +167,7 @@ const bottom = h(
     btn("Fit", "Fit the page width", () => pdf.fitWidth()),
     btn("+", "Zoom in", () => pdf.zoom(1.15), "icon"),
   ),
+  h("div", { class: "switch zoom-app", role: "group", "aria-label": "Size of the app" }, btn("A−", "Make the app smaller (⌘−)", () => zoomApp(-1)), zoomLabel, btn("A+", "Make the app larger (⌘+)", () => zoomApp(1))),
   btn(`TexFarm ${version}`, "About TexFarm", () => showAbout(() => void showLicences()), "version"),
   updateButton,
 );
@@ -187,17 +190,30 @@ const assistant = new Assistant({
     return `The LaTeX build of ${main} fails. Find the cause and fix it in the source with the smallest change. Errors:\n${rows.join("\n")}`;
   },
 });
-const zoomLabel = btn("100%", "Back to normal size (⌘0)", () => zoomApp(0));
-const startScreen = new StartScreen({ pick: () => void pickProject(), guide: () => void openGuide(), about: () => showAbout(() => void showLicences()), open: (root) => void openProject(root), current: () => project?.root ?? null });
+/** Keeps the top bar in one line on every screen. It measures, because fonts and scaling differ on every computer. */
+function fitted(bar: HTMLElement): HTMLElement {
+  const fit = () => {
+    for (let level = 0; level <= 4; level++) {
+      bar.dataset.tight = String(level);
+      if (bar.scrollWidth <= bar.clientWidth) break;
+    }
+  };
+  // In the next frame, because a new size inside the observer would call it again.
+  new ResizeObserver(() => requestAnimationFrame(fit)).observe(bar);
+  new MutationObserver(fit).observe(bar, { subtree: true, childList: true, characterData: true });
+  void document.fonts.ready.then(fit);
+  return bar;
+}
+const startScreen = new StartScreen({ pick: () => void pickProject(), create: () => void newPaper(), guide: () => void openGuide(), about: () => showAbout(() => void showLicences()), open: (root) => void openProject(root), current: () => project?.root ?? null });
 const width = () => window.innerWidth;
 const sideWidth = () => (document.body.classList.contains("no-sidebar") ? 0 : sidebar.offsetWidth);
 document.querySelector("#app")!.append(
-  h(
+  fitted(h(
     "header",
     { class: "top" },
     btn("☰", "Show or hide the files (⌘\\)", () => toggleClass("no-sidebar"), "icon"),
     btn("TexFarm", "Recent projects", () => startScreen.show(), "project"),
-    btn("Open folder", "Open a project (⌘O)", () => void pickProject()),
+    btn("Open folder", "Open a project (⌘O)", () => void pickProject(), "spare"),
     h("div", { class: "switch", role: "group", "aria-label": "Editor mode" }, ...modeBtns),
     h("span", { class: "grow" }),
     mainPick,
@@ -207,10 +223,9 @@ document.querySelector("#app")!.append(
     h("label", { title: "Build after every save" }, autoBox, "Auto"),
     compileBtn,
     exportBtn,
-    btn("AI assistant", "Show or hide the AI assistant (⌘K)", () => toggleClass("with-ai")),
+    h("button", { type: "button", title: keyNames("Show or hide the AI assistant (⌘K)"), onclick: () => toggleClass("with-ai") }, "AI", h("span", { class: "more" }, " assistant")),
     btn("PDF", "Show or hide the PDF (⇧⌘\\)", () => toggleClass("no-pdf")),
-    h("div", { class: "switch zoom-app", role: "group", "aria-label": "Size of the app" }, btn("A−", "Make the app smaller (⌘−)", () => zoomApp(-1)), zoomLabel, btn("A+", "Make the app larger (⌘+)", () => zoomApp(1))),
-  ),
+  )),
   h(
     "main",
     {},
@@ -496,8 +511,9 @@ async function openInput(name: string) {
   if (path) await openPath(path);
   else toast(`${name} is not in this project.`);
 }
+const figurePath = (name: string) => ["", ...index.folders].map((f) => resolveInput(f + name, ["", ".pdf", ".png", ".jpg", ".jpeg"])).find(Boolean);
 async function figure(name: string, w = 700): Promise<HTMLElement> {
-  const path = ["", ...index.folders].map((f) => resolveInput(f + name, ["", ".pdf", ".png", ".jpg", ".jpeg"])).find(Boolean);
+  const path = figurePath(name);
   if (!path) throw new Error("not found");
   return imageOf(path, w);
 }
@@ -645,10 +661,22 @@ async function pickProject() {
   const root = await be.pickFolder();
   if (root) await openProject(root);
 }
+async function newPaper() {
+  try {
+    const root = await be.newPaper();
+    if (root) await openProject(root);
+  } catch (e) {
+    show(e);
+  }
+}
 /** The guide is a LaTeX project in the home folder. Its PDF is the manual. */
 async function openGuide() {
   try {
     await openProject(await be.openGuide());
+    // The guide starts with things to look at, and not with its preamble.
+    setMode("visual");
+    const line = (await project!.readText("main.tex").catch(() => null))?.text.split("\n").findIndex((l) => l.startsWith("\\section")) ?? -1;
+    if (line >= 0) await openPath("main.tex", line + 1);
   } catch (e) {
     show(e);
   }
@@ -870,7 +898,16 @@ async function build() {
     getting.replaceChildren(h("strong", {}, "Getting LaTeX packages"), h("span", {}, `${n} files so far, now ${last}`), h("small", {}, "This can take a few minutes. It happens only when a paper needs new packages."));
   }, 1500);
   try {
-    const r = await p.compile(m, enginePick.value);
+    let r = await p.compile(m, enginePick.value);
+    if (r.needs && p === project && m === main) {
+      setBuild("busy", "Waiting for Biber…");
+      const here = await need(r.needs).then(() => true, (e) => (show(e), false));
+      if (p !== project || m !== main) return;
+      if (here) {
+        setBuild("busy", "Building…");
+        r = await p.compile(m, enginePick.value);
+      }
+    }
     if (p !== project || m !== main) return;
     const found = parseLog(r.log);
     if (!r.ok && !r.stopped && !found.some((i) => i.severity === "error")) found.unshift({ severity: "error", message: "The compile failed. Read the full log below." });
@@ -972,6 +1009,36 @@ async function savePdf() {
   }
 }
 
+/** What Word does not have. A click on a place shows it in the PDF, and the list then stays beside the work. */
+function exportReport(missing: string[], check: Comparison | null) {
+  document.querySelector(".report")?.remove();
+  const show = (page: number, place: Gap["place"]) => {
+    if (box.matches(":modal")) {
+      box.close();
+      const panel = h("div", { class: "report ask" }, ...content(() => panel.remove()));
+      document.body.append(panel);
+    }
+    document.body.classList.remove("no-pdf");
+    toggleLog(false);
+    pdf.show({ page, ...place });
+  };
+  const places = [
+    ...(check?.captions ?? []).map((c) => ({ ...c, text: `${c.name} and its caption` })),
+    ...(check?.numbers ?? []).slice(0, 40).map((n) => ({ ...n, text: `The number ${n.text}` })),
+    ...(check?.gaps ?? []).map((g) => ({ ...g, text: `“${g.text.length > 160 ? `${g.text.slice(0, 160)}…` : g.text}”` })),
+  ].sort((a, b) => a.page - b.page);
+  const content = (close: () => void) => [
+    h("h2", {}, "Saved. Please look at these places"),
+    h("div", { class: "findings" },
+      ...(missing.length ? [h("p", {}, "The app could not convert or check this:"), h("ul", { class: "lost" }, ...missing.map((m) => h("li", {}, m)))] : []),
+      ...(places.length ? [h("p", {}, "This is in the PDF and not in the Word file. Click a place to see it:"), ...places.map((g) => h("button", { type: "button", class: "issue", onclick: () => show(g.page, g.place) }, h("span", {}, g.text), h("small", {}, `Page ${g.page}`)))] : []),
+    ),
+    h("div", { class: "row" }, btn("OK", "", close, "primary")),
+  ];
+  const box: HTMLDialogElement = h("dialog", { class: "ask check", onclose: () => box.remove() }, ...content(() => box.close()));
+  document.body.append(box);
+  box.showModal();
+}
 async function saveWord() {
   if (!project || !main || exportBtn.disabled) return;
   const p = project;
@@ -992,7 +1059,7 @@ async function saveWord() {
       const a = await ask("The build has errors", { text: `${errors} error${errors > 1 ? "s" : ""} in the LaTeX source. The Word file may miss a number or a figure there. You can export anyway.`, buttons: ["Export anyway", "Show the errors"] });
       if (a?.button !== "Export anyway") return toggleLog(true);
     }
-    const { saved, missing } = await exportWord(p, doc, enginePick.value, dest, {
+    const { saved, missing, check } = await exportWord(p, doc, enginePick.value, dest, {
       image: async (name) => {
         const el = await figure(name, 1900);
         if (el instanceof HTMLCanvasElement) return el;
@@ -1003,20 +1070,17 @@ async function saveWord() {
         return c;
       },
       pages: (pdf) => drawPages(pdf, 300),
+      text: readText,
+      imageText: async (name) => {
+        const path = figurePath(name);
+        return path?.endsWith(".pdf") ? readText(await p.readBytes(path)) : [];
+      },
       bib: (key) => index.bib.get(key),
       progress: (step) => (exportBtn.textContent = step),
     });
-    if (!missing.length) return toast(`Saved ${saved}`);
-    const box = h(
-      "dialog",
-      { class: "ask check", onclose: () => box.remove() },
-      h("h2", {}, "Saved. Please look at these places"),
-      h("p", {}, "Everything else is in the Word file. These parts could not be converted:"),
-      h("ul", { class: "findings lost" }, ...missing.map((m) => h("li", {}, m))),
-      h("div", { class: "row" }, btn("OK", "", () => box.close(), "primary")),
-    );
-    document.body.append(box);
-    box.showModal();
+    if (!check) missing.push(await p.readPdf(doc).then(() => "The PDF has no text to compare with, so please read the Word file once yourself.", () => "There is no PDF, so numbers can be missing and nobody has checked the Word file."));
+    if (!missing.length && !check?.gaps.length && !check?.captions.length && !check?.numbers.length) return toast(`Saved ${saved}. All the text and numbers of the PDF are in it.`);
+    exportReport(missing, check);
   } catch (e) {
     show(e);
   } finally {
@@ -1038,6 +1102,7 @@ window.addEventListener(
       Enter: () => void compile(),
       j: () => void toPdf(),
       e: () => setMode(editor.mode === "code" ? "visual" : "code"),
+      n: () => be.inApp && !isMac && void newPaper(),
       o: () => (!be.inApp || !isMac) && void pickProject(), // on a Mac the app menu owns this key
       k: () => toggleClass("with-ai"),
       w: () => void closeTab(),
@@ -1066,6 +1131,7 @@ setInterval(() => document.hidden || void checkDisk(), 2000);
 document.addEventListener("visibilitychange", () => document.hidden || void checkDisk());
 void be.onClose(save);
 void be.onMenu((id) => {
+  if (id === "new") void newPaper();
   if (id === "open") void pickProject();
   if (id === "about") showAbout(() => void showLicences());
   if (id === "guide") void openGuide();

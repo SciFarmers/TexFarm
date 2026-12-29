@@ -1,0 +1,38 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>First start on Windows</title>
+<!-- A drawing of what Windows shows. scripts/guide.mjs takes the picture. -->
+<style>
+  body { margin: 0; padding: 34px 30px 36px; background: #fff; color: #1d1d1f; font: 15px/1.45 "Segoe UI", system-ui; display: grid; grid-template-columns: 300px 1fr 1fr; gap: 30px; }
+  h2 { margin: 0 0 14px; font-size: 17px; }
+  .box { border: 1px solid #c8ccd0; border-radius: 8px; padding: 18px; background: #f4f5f6; }
+  .file { display: flex; gap: 12px; align-items: center; padding: 12px; border: 1px solid #d9dcdf; border-radius: 8px; background: #fff; }
+  .sign { width: 40px; height: 40px; border-radius: 9px; background: #fbc818; font: 800 19px/40px system-ui; text-align: center; flex: none; }
+  .blue { box-sizing: border-box; min-height: 268px; padding: 22px 24px; background: #1a5fb4; color: #fff; display: flex; flex-direction: column; }
+  .blue b { font-size: 21px; font-weight: 600; } .blue p { margin: 12px 0 0; }
+  .link { text-decoration: underline; align-self: flex-start; margin-top: 12px; }
+  .row { margin-top: auto; padding-top: 20px; display: flex; justify-content: flex-end; gap: 10px; }
+  .b { padding: 6px 18px; border: 2px solid #fff; }
+  small { color: #6b7075; }
+</style>
+<section>
+  <h2>Open the installer</h2>
+  <div class="box"><div class="file" id="file"><div class="sign">Tx</div><div>TexFarm setup<br /><small>in your Downloads folder</small></div></div></div>
+</section>
+<section>
+  <h2>Windows stops it</h2>
+  <div class="blue">
+    <b>Windows protected your PC</b>
+    <p>Microsoft Defender SmartScreen prevented an unrecognized app from starting. Running this app might put your PC at risk.</p>
+    <span class="link" id="more">More info</span>
+    <div class="row"><span class="b">Don't run</span></div>
+  </div>
+</section>
+<section>
+  <h2>After More info</h2>
+  <div class="blue">
+    <b>Windows protected your PC</b>
+    <p>App: TexFarm setup<br />Publisher: Unknown publisher</p>
+    <div class="row"><span class="b" id="run">Run anyway</span><span class="b">Don't run</span></div>
+  </div>
+</section>

@@ -1,6 +1,6 @@
 # TexFarm
 
-A small app for macOS and Windows to edit and view LaTeX papers on your own computer.
+A smart LaTeX editor for papers on your own computer, powered by an AI assistant and quick literature lookup, built for macOS and Windows.
 Write on the left, read the PDF on the right, and jump between the two.
 
 The SciFarmers team builds this app for its own papers.
@@ -17,7 +17,7 @@ The app has the same guide as a LaTeX project. Click **Open the guide**, build i
 | Part | What you get |
 |---|---|
 | Flowing text | Hard-wrapped paragraphs fill the pane at any width. The file keeps its line breaks, so git diffs stay small. |
-| Source and Rich | Rich mode draws headings, bold, math, citations, figures, tables and number macros. The source shows at the cursor. Align the text left, center or justified; the file does not change. |
+| Source and Visual | Visual mode draws headings, bold, math, citations, figures, tables and number macros. The source shows at the cursor. Align the text left, center or justified; the file does not change. |
 | PDF | Build with ⌘S. Double-click the PDF to jump to the source, and press ⌘J to go the other way. |
 | Tabs | Text, images, PDFs and `.csv` or `.tsv` tables open next to each other. They are still there next time. |
 | Look up papers | Click a citation to see the paper, and open it by DOI or in Google Scholar. ⌘-click goes to Google Scholar at once. Click a figure or a reference to see the image. |
@@ -73,7 +73,7 @@ On Windows, press Ctrl instead of ⌘.
 | Keys | Action |
 |---|---|
 | ⌘S or ⌘Enter | Save and compile |
-| ⌘E | Switch between Source and Rich |
+| ⌘E | Switch between Source and Visual |
 | ⌘J | Show this line in the PDF |
 | ⌘B, ⌘I, ⌘/ | Bold, italic, comment |
 | ⌘-click | Open a citation in Google Scholar, or go to a label or file |
@@ -102,12 +102,16 @@ Google Scholar gets the title and first author of a paper only when you click it
 
 Click **Export** in the top bar and choose Word.
 
-- Text, tables and equations stay editable. Numbers are those of the PDF.
+- Text, tables and equations stay editable. Figures, tables, equations and theorems keep the numbers of the PDF.
 - A thesis keeps its title page, abbreviations, contents and lists of figures and tables. Word asks once to update the fields. Click **Yes**, and it adds the page numbers.
 - Citations look as in the PDF, with names or with numbers.
 - Links work as in the PDF. Hold ⌘ and click a citation, a figure number or a line of the contents to go there.
 - What Word cannot hold, such as algorithms and nested tables, becomes an image that LaTeX draws.
-- A problem in one place does not stop the export. The app lists the places that you should look at.
+- A formula that Word cannot write becomes an image too, and the app says how many there are.
+- The app compares the Word file with the PDF. It lists words, numbers and units that are missing, and a click shows the place.
+- A problem in one place does not stop the export.
+
+No converter is perfect. Read the Word file once before you send it.
 
 ## Moving a paper to Tectonic
 
@@ -117,7 +121,7 @@ Click **Check** to see what does.
 | Problem | What to do |
 |---|---|
 | pdfTeX commands, the `pdftex` option, some `microtype` options, `latin1` | **Fix all** does it |
-| `biblatex` | Add the option `backend=bibtex`, or use `natbib` |
+| `biblatex` | Nothing. The app gets Biber once, about 92 MB on a Mac and 45 MB on Windows |
 | `minted` | Use `listings` |
 | EPS figures, PSTricks | Convert the figures to PDF |
 | Lua code | Keep LuaLaTeX from TeX Live or MacTeX |
@@ -139,7 +143,7 @@ TexFarm stands on the work of others. Thank you to everyone who writes and maint
 | [Tauri](https://tauri.app) | The app window and its link to the system | MIT or Apache-2.0 |
 | [CodeMirror](https://codemirror.net) and [Lezer](https://lezer.codemirror.net) | The text editor | MIT |
 | [PDF.js](https://mozilla.github.io/pdf.js/) by Mozilla | Shows the PDF | Apache-2.0 |
-| [KaTeX](https://katex.org) | Draws math in Rich mode | MIT |
+| [KaTeX](https://katex.org) | Draws math in Visual mode | MIT |
 | [xterm.js](https://xtermjs.org) | The terminal of the AI assistant | MIT |
 | [portable-pty](https://github.com/wezterm/wezterm) from WezTerm | Runs the terminal | MIT |
 | [fflate](https://github.com/101arrowz/fflate) | Reads and writes Word files | MIT |
