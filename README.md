@@ -28,7 +28,9 @@ The app has the same guide as a LaTeX project. Click **Open the guide**, build i
 | Word export | **Export > Word** writes a `.docx` with the text, tables, figures, citations and numbers of the PDF. Drawings and unusual tables go in as images. |
 | AI assistant | A terminal in the project folder for Claude Code, Codex, Gemini CLI, OpenCode or any other command. It can get your selection or the build errors. |
 | Spelling | Right-click a word with a red line to pick a better one. The dictionaries of your computer do this, so no text leaves it. |
-| Safe files | The app saves by itself. It asks before it overwrites a change from another program. |
+| Shortcuts | Rest the mouse on a button to see what it does and its keys. |
+| Safe files | The app saves by itself. It asks before it overwrites a change from another program. The two arrows over the text undo and redo, like ⌘Z and ⇧⌘Z. On Windows these are Ctrl+Z and Ctrl+Y. |
+| Clean up | **TexFarm > Clean Up** on a Mac, or **Help > Clean Up** on Windows, removes old build files and unfinished downloads. It never touches your papers. |
 
 The app never writes PDF or build files into your project.
 They go to the cache folder of the app.

@@ -48,7 +48,7 @@ Open the app. The first time, it gets two free programs by itself: Tectonic for 
 
 1. **Files** of your project. Text, images, PDFs and tables open in tabs.
 2. **Source or Visual.** Visual shows headings, figures, tables and math as they look, and you edit them that way. Stay on **Visual** with the mouse for the tick **Show code**.
-3. **Format.** Headings, bold, math, citations, search and text alignment.
+3. **Format.** Undo and redo, headings, bold, math, citations, search and text alignment.
 4. **Build PDF**, or press ⌘S. The app saves by itself.
 5. **The PDF.** Double-click a place in it to jump to its source. ⌘F searches here when the mouse is over it.
 6. **The two arrows** match the sides. → brings the PDF to the place in the source, and ← brings the source to the place in the PDF.
