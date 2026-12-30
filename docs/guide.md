@@ -47,10 +47,13 @@ Open the app. The first time, it gets two free programs by itself: Tectonic for 
 ![Write and build](images/write.png)
 
 1. **Files** of your project. Text, images, PDFs and tables open in tabs.
-2. **Source or Visual.** Visual shows headings, figures, tables and math as they look.
+2. **Source or Visual.** Visual shows headings, figures, tables and math as they look, and you edit them that way. Stay on **Visual** with the mouse for the tick **Show code**.
 3. **Format.** Headings, bold, math, citations, search and text alignment.
 4. **Build PDF**, or press ⌘S. The app saves by itself.
-5. **The PDF.** Double-click a place in it to jump to its source.
+5. **The PDF.** Double-click a place in it to jump to its source. ⌘F searches here when the mouse is over it.
+6. **The two arrows** match the sides. → brings the PDF to the place in the source, and ← brings the source to the place in the PDF.
+7. **Font** offers 20 fonts for the text that you write. Source and Visual keep a font each.
+8. **Look** changes the colours: Fresh mint, White paper, Warm sun or Quiet night.
 
 ## Look up a paper
 
@@ -69,6 +72,17 @@ Every citation leads to its paper, by DOI or through Google Scholar. The guide i
 
 1. **Export** is in the top bar.
 2. **PDF or Word.** The Word file has the numbers, tables, figures and references of the PDF. If a part does not fit into Word, the app tells you which one. With a list of contents, Word asks once to update the fields. Click **Yes**, and it adds the page numbers.
+
+## Review with your co-authors
+
+**Review** shows what changed, and it holds your comments. Your `.tex` files stay as they are. **Writing** is the paper alone again.
+
+![Review with your co-authors](images/review.png)
+
+1. **Writing or Review.**
+2. **Track changes** keeps the version of now, or compares with an older folder. From then on, new text is blue, and removed text is red with a line through it.
+3. **Comment.** Select words in the text or in the PDF, and write what you think.
+4. **Export** saves the PDF with changes and comments for your co-authors. Every PDF reader shows them. **Import**, over the PDF, reads the comments that come back, and **Comment report** lists all of them with names and dates.
 
 ## Find an error
 

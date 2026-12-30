@@ -1,6 +1,6 @@
 # TexFarm
 
-A smart LaTeX editor for papers on your own computer, powered by an AI assistant and quick literature lookup, built for macOS and Windows.
+A smart LaTeX editor for papers on your own computer, with tracked changes, comments, an AI assistant and quick literature lookup, built for macOS and Windows.
 Write on the left, read the PDF on the right, and jump between the two.
 
 The SciFarmers team builds this app for its own papers.
@@ -17,13 +17,14 @@ The app has the same guide as a LaTeX project. Click **Open the guide**, build i
 | Part | What you get |
 |---|---|
 | Flowing text | Hard-wrapped paragraphs fill the pane at any width. The file keeps its line breaks, so git diffs stay small. |
-| Source and Visual | Visual mode draws headings, bold, math, citations, figures, tables and number macros. The source shows at the cursor. Align the text left, center or justified; the file does not change. |
+| Source and Visual | Visual mode draws headings, bold, math, citations, figures, tables and number macros. Type into bold words, headings and table cells as they look. A tick under **Visual** shows the code at the cursor. Align the text left, center or justified; the file does not change. |
 | PDF | Build with ⌘S. Double-click the PDF to jump to the source, and press ⌘J to go the other way. |
 | Tabs | Text, images, PDFs and `.csv` or `.tsv` tables open next to each other. They are still there next time. |
 | Look up papers | Click a citation to see the paper, and open it by DOI or in Google Scholar. ⌘-click goes to Google Scholar at once. Click a figure or a reference to see the image. |
 | Completion | Citation keys (search by first author or title), labels, macros and file names. |
 | Errors | A list of errors and warnings. Click one to go to its line. |
 | Tectonic check | Finds source that Tectonic cannot build. One click fixes the simple cases and leaves the PDF of pdfLaTeX the same. You can undo it. |
+| Review | Shows new text in blue and removed text in red, in the editor and in the PDF. Comment on any words, send the PDF to your co-authors, and read their comments back. |
 | Word export | **Export > Word** writes a `.docx` with the text, tables, figures, citations and numbers of the PDF. Drawings and unusual tables go in as images. |
 | AI assistant | A terminal in the project folder for Claude Code, Codex, Gemini CLI, OpenCode or any other command. It can get your selection or the build errors. |
 | Safe files | The app saves by itself. It asks before it overwrites a change from another program. |
@@ -55,7 +56,7 @@ On the first start, the app downloads two free programs by itself (about 70 MB):
 
 You can write while they load. Without a network, the app tries again later.
 **The first build of a paper can take a few minutes**, because Tectonic gets the packages. The app shows which one. The next builds take seconds.
-If you have [TeX Live](https://tug.org/texlive) or [MacTeX](https://tug.org/mactex), the app uses it for the PDF.
+With [TeX Live](https://tug.org/texlive) or [MacTeX](https://tug.org/mactex), you can also choose pdfLaTeX, XeLaTeX or LuaLaTeX in the top bar.
 
 **Updates.** The app looks for a new version when it starts, and once a day.
 Click **Update and restart**, and it does the rest. The button beside the version, at the bottom right, looks at once. It never updates without your click.
@@ -66,7 +67,7 @@ Then run `npm run dmg` on a Mac, or `npx tauri build` on Windows.
 ## Use
 
 Click **Open folder** and pick the folder that holds your `.tex` files.
-Next time, pick it from the recent projects. Click the project name to get back to that list.
+Next time, pick it from the recent projects. Click the TexFarm logo to get back to that list.
 The app finds the main document by itself.
 On Windows, press Ctrl instead of ⌘.
 
@@ -75,14 +76,18 @@ On Windows, press Ctrl instead of ⌘.
 | ⌘S or ⌘Enter | Save and compile |
 | ⌘E | Switch between Source and Visual |
 | ⌘J | Show this line in the PDF |
+| Double-click in the PDF | Show this place in the source |
 | ⌘B, ⌘I, ⌘/ | Bold, italic, comment |
 | ⌘-click | Open a citation in Google Scholar, or go to a label or file |
 | ⌘+, ⌘−, ⌘0 | Make the app larger, smaller or normal |
 | ⌘W, ⌃Tab | Close the tab, go to the next tab |
 | ⌘K | Show or hide the AI assistant |
-| ⌘F | Find and replace |
+| ⌘F | Find in the PDF or in the source, wherever the mouse is |
 | ⌥⌘Q | Hard-wrap the paragraph in the file |
 | ⌘\\ | Show or hide the files |
+
+**Font**, at the bottom right, offers 20 fonts for the text that you write. Source and Visual keep a font each.
+**Look**, next to it, changes the colours of the app: Fresh mint, White paper, Warm sun or Quiet night. Quiet night can follow the dark mode of your computer.
 
 Drag the bars between the panes to resize them.
 Double-click a bar to reset it.
@@ -97,6 +102,17 @@ The editor shows the changes of the assistant as soon as they are on disk.
 Keep your paper in git, so that you can look at each change and take it back.
 The app never sees your API keys, but the assistant sends your text to its own provider.
 Google Scholar gets the title and first author of a paper only when you click it.
+
+## Review with your co-authors
+
+1. Click **Review** in the top bar, and then **Track changes**. The app keeps this version, or compares with an older folder.
+2. Write on. New text is blue, and removed text is red with a line through it. Your `.tex` files stay clean.
+3. Select words in the text or in the PDF, and click **Comment**.
+4. **Export > PDF with changes and comments** makes one PDF for your co-authors. Every PDF reader shows the comments.
+5. **Import**, over the PDF, reads the comments that your co-authors wrote into it.
+6. **Export > Comment report** lists every comment with names, dates and decisions, as PDF and `.tex`.
+
+**Writing** hides all of this.
 
 ## Word export
 
@@ -130,7 +146,8 @@ Click **Check** to see what does.
 
 - Line and page breaks can differ a little between Tectonic and pdfLaTeX. Check the final PDF with the engine that your journal uses.
 - The app does not run your `build.sh`. It compiles the `.tex` files as they are.
-- There is no spell-check language setting, track changes or live sharing.
+- There is no spell-check language setting or live sharing.
+- **Approve** and **Reject** on a comment only record your decision. You change the text yourself.
 
 ## Acknowledgements
 
@@ -147,6 +164,7 @@ TexFarm stands on the work of others. Thank you to everyone who writes and maint
 | [xterm.js](https://xtermjs.org) | The terminal of the AI assistant | MIT |
 | [portable-pty](https://github.com/wezterm/wezterm) from WezTerm | Runs the terminal | MIT |
 | [fflate](https://github.com/101arrowz/fflate) | Reads and writes Word files | MIT |
+| [Manrope](https://github.com/sharanda/manrope), [Newsreader](https://github.com/productiontype/Newsreader), [Inter](https://rsms.me/inter/), [Source Serif](https://github.com/adobe-fonts/source-serif), [Be Vietnam Pro](https://github.com/bettergui/BeVietnamPro), [Literata](https://github.com/googlefonts/literata), [JetBrains Mono](https://www.jetbrains.com/lp/mono/) and 14 more | The fonts, packed by [Fontsource](https://fontsource.org) | OFL-1.1 |
 
 These bring smaller libraries with them.
 The menu entry **Licences** lists every one, with its licence text and a link to its source.
@@ -166,7 +184,8 @@ All names belong to their owners. None of these projects has checked or endorsed
 ## Licence
 
 Copyright 2026 The SciFarmers Group.
-The source is public, but TexFarm is not open source: commercial use is not allowed.
+TexFarm is free, but commercial use is not allowed.
+The source up to version 0.8 is public on [GitHub](https://github.com/SciFarmers/TexFarm). Newer versions come as installers.
 
 | Who | May use it |
 |---|---|
