@@ -75,14 +75,14 @@ Every citation leads to its paper, by DOI or through Google Scholar. The guide i
 
 ## Review with your co-authors
 
-**Review** shows what changed, and it holds your comments. Your `.tex` files stay as they are. **Writing** is the paper alone again.
+**Review** shows what changed, and it holds your comments. The marks never go into your `.tex` files. **Writing** is the paper alone again.
 
 ![Review with your co-authors](images/review.png)
 
 1. **Writing or Review.**
 2. **Track changes** keeps the version of now, or compares with an older folder. From then on, new text is blue, and removed text is red with a line through it.
 3. **Comment.** Select words in the text or in the PDF, and write what you think.
-4. **Export** saves the PDF with changes and comments for your co-authors. Every PDF reader shows them. **Import**, over the PDF, reads the comments that come back, and **Comment report** lists all of them with names and dates.
+4. **Export** saves the PDF with changes and comments for your co-authors. Every PDF reader shows them. **Import**, over the PDF, reads the comments that come back, and **Comment report** lists all of them with names and dates. When a co-author crossed out, inserted or replaced words, **Approve** makes that change in your text.
 
 ## Find an error
 

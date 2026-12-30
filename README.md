@@ -27,6 +27,7 @@ The app has the same guide as a LaTeX project. Click **Open the guide**, build i
 | Review | Shows new text in blue and removed text in red, in the editor and in the PDF. Comment on any words, send the PDF to your co-authors, and read their comments back. |
 | Word export | **Export > Word** writes a `.docx` with the text, tables, figures, citations and numbers of the PDF. Drawings and unusual tables go in as images. |
 | AI assistant | A terminal in the project folder for Claude Code, Codex, Gemini CLI, OpenCode or any other command. It can get your selection or the build errors. |
+| Spelling | Right-click a word with a red line to pick a better one. The dictionaries of your computer do this, so no text leaves it. |
 | Safe files | The app saves by itself. It asks before it overwrites a change from another program. |
 
 The app never writes PDF or build files into your project.
@@ -109,7 +110,7 @@ Google Scholar gets the title and first author of a paper only when you click it
 2. Write on. New text is blue, and removed text is red with a line through it. Your `.tex` files stay clean.
 3. Select words in the text or in the PDF, and click **Comment**.
 4. **Export > PDF with changes and comments** makes one PDF for your co-authors. Every PDF reader shows the comments.
-5. **Import**, over the PDF, reads the comments that your co-authors wrote into it.
+5. **Import**, over the PDF, reads the comments that your co-authors wrote into it. **Approve** also makes the change when they crossed out, inserted or replaced words. ⌘Z takes it back.
 6. **Export > Comment report** lists every comment with names, dates and decisions, as PDF and `.tex`.
 
 **Writing** hides all of this.
@@ -147,7 +148,7 @@ Click **Check** to see what does.
 - Line and page breaks can differ a little between Tectonic and pdfLaTeX. Check the final PDF with the engine that your journal uses.
 - The app does not run your `build.sh`. It compiles the `.tex` files as they are.
 - There is no spell-check language setting or live sharing.
-- **Approve** and **Reject** on a comment only record your decision. You change the text yourself.
+- **Approve** changes the text only for words that a co-author marked to delete, insert or replace, and only when the app is sure of the place. For any other comment it records your decision, and you change the text yourself.
 
 ## Acknowledgements
 
