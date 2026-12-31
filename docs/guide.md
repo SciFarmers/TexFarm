@@ -42,14 +42,14 @@ Open the app. The first time, it gets two free programs by itself: Tectonic for 
 
 ## Write and build
 
-**The first build can take a few minutes.** Tectonic gets the LaTeX packages that your paper uses, and the app shows which one. This needs a network. The next builds take seconds, also without a network.
+**The first build can take a few minutes.** Tectonic gets the LaTeX packages that your paper uses, and the app shows which one. This needs a network. The next builds take seconds, also without a network. Tectonic can write only into its own build folder, so a paper from somebody else cannot change your files.
 
 ![Write and build](images/write.png)
 
 1. **Files** of your project. Text, images, PDFs and tables open in tabs.
 2. **Source or Visual.** Visual shows headings, figures, tables and math as they look, and you edit them that way. Stay on **Visual** with the mouse for the tick **Show code**.
 3. **Format.** Undo and redo, headings, bold, math, citations, search and text alignment.
-4. **Build PDF**, or press ⌘S. The app saves by itself.
+4. **Build PDF**, or press ⌘Enter. The app saves by itself.
 5. **The PDF.** Double-click a place in it to jump to its source. ⌘F searches here when the mouse is over it.
 6. **The two arrows** match the sides. → brings the PDF to the place in the source, and ← brings the source to the place in the PDF.
 7. **Font** offers 20 fonts for the text that you write. Source and Visual keep a font each.
@@ -57,11 +57,11 @@ Open the app. The first time, it gets two free programs by itself: Tectonic for 
 
 ## Look up a paper
 
-Every citation leads to its paper, by DOI or through Google Scholar. The guide in the app has classics to try it with: Watson and Crick, Shannon, Turing, Einstein and Darwin.
+Every citation leads to its paper, by DOI or through Google Scholar. The card also shows the abstract, from your `.bib` file or from Europe PMC, OpenAlex, Crossref, arXiv or Semantic Scholar. The tick **Abstract** turns that off. The guide in the app has classics to try it with: Watson and Crick, Shannon, Turing, Einstein and Darwin.
 
 ![Look up a paper](images/cite.png)
 
-1. **Click a citation.** It also works in the PDF, and with figures and references.
+1. **Click a citation.** It also works in the PDF. A click on a reference shows the section, figure, table or equation.
 2. **Google Scholar** searches for the title and the first author. ⌘-click a citation goes there at once.
 3. **DOI** opens the paper at its publisher. The button is there when the `.bib` file has a DOI.
 4. **Show in .bib** goes to the entry.
@@ -80,7 +80,7 @@ Every citation leads to its paper, by DOI or through Google Scholar. The guide i
 ![Review with your co-authors](images/review.png)
 
 1. **Writing or Review.**
-2. **Track changes** keeps the version of now, or compares with an older folder. From then on, new text is blue, and removed text is red with a line through it.
+2. **Changes since a version.** Review asks if it keeps the version of now, which you can name, or compares with an older one. Versions with a name stay in the list until you delete them, with the pencil beside the version. From then on, new text is blue, and removed text is red with a line through it.
 3. **Comment.** Select words in the text or in the PDF, and write what you think.
 4. **Export** saves the PDF with changes and comments for your co-authors. Every PDF reader shows them. **Import**, over the PDF, reads the comments that come back, and **Comment report** lists all of them with names and dates. When a co-author crossed out, inserted or replaced words, **Approve** makes that change in your text.
 
@@ -90,13 +90,14 @@ Every citation leads to its paper, by DOI or through Google Scholar. The guide i
 
 1. **The number of errors** in the last build. Click to show or hide the list.
 2. **One error.** Click it to go to its line.
-3. **Check** finds source that Tectonic cannot build, and fixes the simple cases.
+3. **Repair the errors** looks for repairs, and TeX checks each one. You see all of them before your files change.
+4. **Check** finds source that Tectonic cannot build, and fixes the simple cases.
 
-## AI assistant
+## Built-in terminal for native AI assistants
 
-![AI assistant](images/assistant.png)
+![Built-in terminal for native AI assistants](images/assistant.png)
 
 1. **Show or hide it**, or press ⌘K.
-2. **Choose the program** that you use, such as Claude Code. Install it and sign in to it first.
-3. **Start** runs it in the folder of your paper.
-4. **Revise selection** sends it the place of the text that you selected. You see the request before it goes out.
+2. **Drag this bar** to put the terminal below the text, on the left, on the right or below both. **Move** does the same.
+3. **Your own shell**, in the folder of your paper. Type the name of your assistant, such as `claude` or `codex`, to start it.
+4. **Revise selection** gives your assistant the place of the text that you selected. You see the request before it goes out.
