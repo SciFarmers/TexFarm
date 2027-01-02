@@ -140,7 +140,8 @@ No converter is perfect. Read the Word file once before you send it.
 ## Moving a paper to Tectonic
 
 Most papers need no change.
-Click **Check** to see what does.
+The app checks the source when you open a project, and shows what does.
+To check again, use the menu **Tectonic** in the top bar.
 
 | Problem | What to do |
 |---|---|

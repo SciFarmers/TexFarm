@@ -48,8 +48,8 @@ Open the app. The first time, it gets two free programs by itself: Tectonic for 
 
 1. **Files** of your project. Text, images, PDFs and tables open in tabs.
 2. **Source or Visual.** Visual shows headings, figures, tables and math as they look, and you edit them that way. Stay on **Visual** with the mouse for the tick **Show code**.
-3. **Format.** Undo and redo, headings, bold, math, citations, search and text alignment.
-4. **Build PDF**, or press ⌘Enter. The app saves by itself.
+3. **Format.** Undo and redo, headings, bold, math, citations, search and text alignment. **A−** and **A+** change the size of the text here.
+4. **Build PDF**, or press ⌘Enter. The app saves by itself. The name beside it is the document that it builds. Click the name to choose another one, or to build after every save.
 5. **The PDF.** Double-click a place in it to jump to its source. ⌘F searches here when the mouse is over it.
 6. **The two arrows** match the sides. → brings the PDF to the place in the source, and ← brings the source to the place in the PDF.
 7. **Font** offers 20 fonts for the text that you write. Source and Visual keep a font each.
@@ -88,10 +88,10 @@ Every citation leads to its paper, by DOI or through Google Scholar. The card al
 
 ![Find an error](images/errors.png)
 
-1. **The number of errors** in the last build. Click to show or hide the list.
+1. **The number of errors** in the last build. The list opens by itself, and a click here hides or shows it. Warnings stand here too.
 2. **One error.** Click it to go to its line.
 3. **Repair the errors** looks for repairs, and TeX checks each one. You see all of them before your files change.
-4. **Check** finds source that Tectonic cannot build, and fixes the simple cases.
+4. **Source that Tectonic cannot build** is found when you open a project, and the app offers to fix the simple cases. This menu checks it again.
 
 ## Built-in terminal for native AI assistants
 
